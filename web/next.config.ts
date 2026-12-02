@@ -19,6 +19,11 @@ const config: NextConfig = {
   // A self-contained server (`.next/standalone/server.js`) for the droplet's Docker image:
   // only the files it imports are copied, so the image carries no build tooling.
   output: 'standalone',
+  // Caddy compresses (`encode zstd gzip` in deploy/site.caddy), on every core and with zstd.
+  // Left on, Next gzips each ~260 KB page itself on its one CPU, which a load test showed
+  // was the site's ceiling (~45 pages/s), and Caddy then passes gzip through even to clients
+  // asking for zstd. Next's own docs advise this behind a compressing proxy.
+  compress: false,
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
