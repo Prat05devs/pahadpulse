@@ -21,6 +21,11 @@ const PAGES: ReadonlyArray<[string, string, string]> = [
   ['Internet speed', '/connectivity', 'measured fixed and mobile speeds by district'],
   ['Compare districts', '/compare', 'districts side by side on public indicators'],
   ['Statistics', '/intelligence', 'state statistics by sector'],
+  [
+    'State budget',
+    '/budget',
+    'the latest Uttarakhand budget by department, and every year since 2008-09',
+  ],
   ['Sources', '/sources', 'every dataset used, with its publisher and licence'],
 ];
 

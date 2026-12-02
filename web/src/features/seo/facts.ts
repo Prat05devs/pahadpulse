@@ -594,3 +594,93 @@ export function connectivityFaq(
     },
   ];
 }
+
+/** Budget amounts are published in thousands of rupees: 1117032100 → "₹1,11,703.21 crore". */
+export function croreFromThousands(thousands: number): string {
+  return `₹${formatDecimal(thousands / 10_000, 2)} crore`;
+}
+
+/** 1117032100 thousand → "₹1.12 lakh crore", the way budget headlines state it. */
+function lakhCroreFromThousands(thousands: number): string {
+  return `₹${formatDecimal(thousands / 1_000_000_000, 2)} lakh crore`;
+}
+
+export interface BudgetFacts {
+  fiscalYear: string;
+  /** All amounts in thousands of rupees, as the state publishes them. */
+  totalExpenditure: number;
+  revenueExpenditure: number;
+  capitalExpenditure: number;
+  totalReceipts: number;
+  /** The official Budget at a Glance PDF for this year. */
+  document: FaqSource | null;
+  previous: { fiscalYear: string; totalExpenditure: number } | null;
+  /** Demand-wise allocations, largest first; empty for years published without them. */
+  departments: Array<{ name: string; total: number; share: number }>;
+}
+
+/** The questions people search about one year's state budget. */
+export function budgetFaq(facts: BudgetFacts): FaqEntry[] {
+  const fy = facts.fiscalYear;
+  const withSource = facts.document ? { source: facts.document } : {};
+  const entries: FaqEntry[] = [
+    {
+      question: `What is the budget of Uttarakhand for ${fy}?`,
+      answer: `${croreFromThousands(facts.totalExpenditure)} (about ${lakhCroreFromThousands(facts.totalExpenditure)}) in total expenditure, as estimated in the ${fy} budget: ${croreFromThousands(facts.revenueExpenditure)} on the revenue account and ${croreFromThousands(facts.capitalExpenditure)} on the capital account. Total receipts are estimated at ${croreFromThousands(facts.totalReceipts)}.`,
+      ...withSource,
+    },
+  ];
+
+  const previous = facts.previous;
+  if (previous && previous.totalExpenditure > 0) {
+    const change =
+      ((facts.totalExpenditure - previous.totalExpenditure) / previous.totalExpenditure) * 100;
+    entries.push({
+      question: `How does Uttarakhand's ${fy} budget compare with ${previous.fiscalYear}?`,
+      answer: `At ${croreFromThousands(facts.totalExpenditure)} it is ${change >= 0 ? 'up' : 'down'} ${formatDecimal(Math.abs(change), 1)}% from ${croreFromThousands(previous.totalExpenditure)} in ${previous.fiscalYear}. Both are budget estimates, not actual spending.`,
+      ...withSource,
+    });
+  }
+
+  const allocation = (department: { name: string; total: number; share: number }) =>
+    `${department.name} (${croreFromThousands(department.total)}, ${formatDecimal(department.share, 2)}%)`;
+  const top = facts.departments.slice(0, 3);
+  if (top.length === 3) {
+    entries.push({
+      question: `Which departments get the most in Uttarakhand's ${fy} budget?`,
+      answer: `${listEn(top.map(allocation))}, as shares of the total of all ${facts.departments.length} demands for grants. These are planned provisions, not actual spending.`,
+      ...withSource,
+    });
+  }
+
+  for (const [topic, pattern] of [
+    ['education', /education/i],
+    ['health', /health|medical/i],
+  ] as const) {
+    const department = facts.departments.find((entry) => pattern.test(entry.name));
+    if (department) {
+      entries.push({
+        question: `How much is allocated to ${topic} in Uttarakhand's ${fy} budget?`,
+        answer: `${croreFromThousands(department.total)} under ${department.name}, ${formatDecimal(department.share, 2)}% of the total of all demands for grants.`,
+        ...withSource,
+      });
+    }
+  }
+
+  if (facts.document) {
+    entries.push({
+      question: `Where is the official Uttarakhand budget ${fy} PDF?`,
+      answer: `The figures here come from the ${fy} "Budget at a Glance" document published by the Budget Directorate of Uttarakhand's Finance Department. The source link opens the official PDF.`,
+      source: facts.document,
+    });
+  }
+
+  entries.push({
+    question: `उत्तराखंड का बजट ${fy} कितना है?`,
+    answer: `${fy} के बजट अनुमान में कुल व्यय ₹${formatDecimal(facts.totalExpenditure / 10_000, 2)} करोड़ (लगभग ₹${formatDecimal(facts.totalExpenditure / 1_000_000_000, 2)} लाख करोड़) है: राजस्व खाते पर ₹${formatDecimal(facts.revenueExpenditure / 10_000, 2)} करोड़ और पूंजी खाते पर ₹${formatDecimal(facts.capitalExpenditure / 10_000, 2)} करोड़।`,
+    lang: 'hi',
+    ...withSource,
+  });
+
+  return entries;
+}

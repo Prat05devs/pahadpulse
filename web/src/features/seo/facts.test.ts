@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   academicYear,
+  budgetFaq,
   connectivityFaq,
   districtFaq,
   districtListFaq,
@@ -245,5 +246,71 @@ describe('connectivityFaq', () => {
 
   it('answers nothing when there are no measurements', () => {
     expect(connectivityFaq('2026-07-01', [], null)).toEqual([]);
+  });
+});
+
+describe('budgetFaq', () => {
+  const BUDGET_PDF = { label: 'Budget Directorate', url: 'https://budget.uk.gov.in/2026-27.pdf' };
+  const entries = budgetFaq({
+    fiscalYear: '2026-27',
+    totalExpenditure: 1117032100,
+    revenueExpenditure: 649894400,
+    capitalExpenditure: 467137700,
+    totalReceipts: 1101431200,
+    document: BUDGET_PDF,
+    previous: { fiscalYear: '2025-26', totalExpenditure: 1011753300 },
+    departments: [
+      {
+        name: 'Finance, Taxes, Planning, Secretariat and Miscellaneous Services',
+        total: 569060514,
+        share: 50.94,
+      },
+      { name: 'Education, Sports, Youth Welfare and Culture', total: 126606000, share: 11.33 },
+      { name: 'Medical and Family Welfare', total: 45464700, share: 4.07 },
+    ],
+  });
+
+  it('states the total in crore and lakh crore, from thousands of rupees', () => {
+    expect(answerTo(entries, 'What is the budget of Uttarakhand for 2026-27?')).toBe(
+      '₹1,11,703.21 crore (about ₹1.12 lakh crore) in total expenditure, as estimated in the 2026-27 budget: ₹64,989.44 crore on the revenue account and ₹46,713.77 crore on the capital account. Total receipts are estimated at ₹1,10,143.12 crore.'
+    );
+  });
+
+  it('compares with the year before', () => {
+    expect(answerTo(entries, "How does Uttarakhand's 2026-27 budget compare")).toContain(
+      'up 10.4% from ₹1,01,175.33 crore in 2025-26'
+    );
+  });
+
+  it('answers education and health from the matching demands', () => {
+    expect(answerTo(entries, 'How much is allocated to education')).toBe(
+      '₹12,660.60 crore under Education, Sports, Youth Welfare and Culture, 11.33% of the total of all demands for grants.'
+    );
+    expect(answerTo(entries, 'How much is allocated to health')).toContain(
+      'Medical and Family Welfare'
+    );
+  });
+
+  it('points to the official PDF and answers in Hindi', () => {
+    expect(entries.find((e) => e.question.includes('PDF'))?.source).toEqual(BUDGET_PDF);
+    expect(answerTo(entries, 'उत्तराखंड का बजट 2026-27 कितना है?')).toContain('₹1,11,703.21 करोड़');
+  });
+
+  it('skips department questions for years published without demands', () => {
+    const summaryOnly = budgetFaq({
+      fiscalYear: '2017-18',
+      totalExpenditure: 399577900,
+      revenueExpenditure: 300000000,
+      capitalExpenditure: 99577900,
+      totalReceipts: 399000000,
+      document: null,
+      previous: null,
+      departments: [],
+    });
+
+    expect(summaryOnly.map((entry) => entry.question)).toEqual([
+      'What is the budget of Uttarakhand for 2017-18?',
+      'उत्तराखंड का बजट 2017-18 कितना है?',
+    ]);
   });
 });

@@ -121,8 +121,10 @@ shared validation and database errors.
 | Surface | Route         | Rendering        | Notes                                                                      |
 | ------- | ------------- | ---------------- | -------------------------------------------------------------------------- |
 | Web     | `/governance` | Server Component | budget, evidence queue, warnings, map and full accessible allocation table |
+| Web     | `/budget`, `/budget/<year>` | Server Component, ISR 1 h | one year's budget: totals, history, every demand, sourced quick answers, official PDF |
 
-The page is deliberately labelled a public preview. It keeps source/vintage language beside
+`/governance` is `noindex`; the `/budget` pages are what search engines index (see the
+2026-12-02 decision). The page is deliberately labelled a public preview. It keeps source/vintage language beside
 the evidence and remains useful when any one upstream service fails.
 
 ## 7. Failure modes
@@ -154,6 +156,21 @@ administrators can all use the same sourced evidence now.
 **Because:** It preserves exact source values and avoids permanent rounding.
 **Costs:** Every consumer must use the documented conversion.
 **Revisit if:** a future source publishes a different unit; add an explicit unit column first.
+
+### 2026-12-02 — Index the budget on its own pages, not the workspace
+
+**Context:** "uttarakhand budget 2026-27" (and "… pdf", "… in hindi", earlier years) is heavily
+searched, but `/governance` is `noindex`, and it presents itself as a "governance command view",
+which is not how an independent public-data site should appear in search results.
+**Decision:** Public budget pages: `/budget` for the latest year, `/budget/<year>` for each
+archived year, reusing `BudgetAllocationSection` with year links instead of the form. Each page
+has search-phrased titles, quick answers and FAQPage/Dataset markup, and links the official
+Budget at a Glance PDF. A year outside `availableYears` is a 404, because the API answers any
+well-formed year with an empty report. `/governance` stays `noindex`.
+**Because:** One address per year ranks for each year's searches and is shareable; the budget
+reads as published public data rather than a government tool.
+**Costs:** Two routes render the same explorer; the latest year's canonical is `/budget`.
+**Revisit if:** the workspace itself is meant to be found by search.
 
 ## 9. Open questions
 

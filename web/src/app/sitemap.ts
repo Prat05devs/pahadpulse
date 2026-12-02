@@ -32,6 +32,7 @@ const ROUTES: Array<{
   { path: '/trip-check', changeFrequency: 'hourly', priority: 0.85 },
   { path: '/connectivity', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/intelligence', changeFrequency: 'weekly', priority: 0.75 },
+  { path: '/budget', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/sources', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/support', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/privacy', changeFrequency: 'monthly', priority: 0.5 },

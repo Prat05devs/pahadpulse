@@ -6,6 +6,18 @@ import type { BudgetReport } from '../schemas';
 
 interface BudgetAllocationSectionProps {
   budget: BudgetReport | null;
+  /**
+   * Where a year leads. The workspace reloads itself with `?budgetYear=`; the public budget
+   * pages give each year its own address (`/budget/2025-26`), which is what search engines
+   * index and people share.
+   */
+  basePath?: '/governance' | '/budget';
+}
+
+/** The page for one year: the latest is plain `/budget`, so it has one address, not two. */
+function yearHref(basePath: '/governance' | '/budget', year: string, latest: string | undefined) {
+  if (basePath === '/budget') return year === latest ? '/budget' : `/budget/${year}`;
+  return `/governance?budgetYear=${year}#budget-allocation-heading`;
 }
 
 function yearChange(current: number, previous: number | undefined): string {
@@ -14,7 +26,10 @@ function yearChange(current: number, previous: number | undefined): string {
   return `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`;
 }
 
-export function BudgetAllocationSection({ budget }: BudgetAllocationSectionProps) {
+export function BudgetAllocationSection({
+  budget,
+  basePath = '/governance',
+}: BudgetAllocationSectionProps) {
   if (budget === null || budget.fiscalYear === null) {
     return (
       <section
@@ -32,8 +47,7 @@ export function BudgetAllocationSection({ budget }: BudgetAllocationSectionProps
         </div>
         <div className="surface-card p-5" role="alert">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            The official budget dataset could not be loaded. The rest of the governance workspace
-            remains available while the data service reconnects.
+            The official budget dataset could not be loaded. Please try again shortly.
           </p>
         </div>
       </section>
@@ -80,28 +94,30 @@ export function BudgetAllocationSection({ budget }: BudgetAllocationSectionProps
           </p>
         </div>
 
-        <form action="/governance" className="flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-            Financial year
-            <select
-              name="budgetYear"
-              defaultValue={budget.fiscalYear}
-              className="min-h-11 min-w-36 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-light outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        {basePath === '/governance' && (
+          <form action="/governance" className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Financial year
+              <select
+                name="budgetYear"
+                defaultValue={budget.fiscalYear}
+                className="min-h-11 min-w-36 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-light outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {budget.availableYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
-              {budget.availableYears.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-          >
-            View year
-          </button>
-        </form>
+              View year
+            </button>
+          </form>
+        )}
       </div>
 
       {summary === null ? (
@@ -179,7 +195,7 @@ export function BudgetAllocationSection({ budget }: BudgetAllocationSectionProps
                       <tr key={year.fiscalYear} className={selected ? 'bg-accent/10' : undefined}>
                         <th scope="row" className="px-4 py-3 text-left">
                           <Link
-                            href={`/governance?budgetYear=${year.fiscalYear}#budget-allocation-heading`}
+                            href={yearHref(basePath, year.fiscalYear, budget.availableYears[0])}
                             className="font-semibold text-accent hover:underline"
                             aria-current={selected ? 'true' : undefined}
                           >

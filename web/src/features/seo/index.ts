@@ -18,7 +18,9 @@ export type {
   PageSeo,
 } from './structured-data';
 export {
+  budgetFaq,
   connectivityFaq,
+  croreFromThousands,
   districtFaq,
   districtListFaq,
   divisionName,
@@ -30,6 +32,7 @@ export {
   yearOf,
 } from './facts';
 export type {
+  BudgetFacts,
   DistrictFacts,
   DistrictRow,
   FaqEntry,

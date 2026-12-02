@@ -19,6 +19,7 @@ import {
   LifeBuoy,
   Mountain,
   RadioTower,
+  ReceiptIndianRupee,
   Route,
   ShieldCheck,
   X,
@@ -73,6 +74,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Planning',
     items: [
       { label: 'Sector Intelligence', href: '/intelligence', icon: BarChart3 },
+      { label: 'State Budget', href: '/budget', icon: ReceiptIndianRupee },
       { label: 'Governance', href: '/governance', icon: Building2 },
       { label: 'Offline Mode', href: '/offline', icon: HardDriveDownload },
     ],
