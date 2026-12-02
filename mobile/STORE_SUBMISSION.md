@@ -3,7 +3,8 @@
 Prepared 29 October 2026 for Android **1.0.1** (`versionCode` 8) and iOS **1.0.2** (build 8).
 iOS is 1.0.2 because App Store Connect had already approved a 1.0.1; Apple closes a version
 once it is approved, so each release needs a higher version number there.
-Policies change; re-check the linked official pages before each submission.
+Store text (§2, §3.6, §4.6) revised 2 December 2026 against the App Review Guidelines of
+16 October 2026. Policies change; re-check the linked official pages before each submission.
 
 The aim is a first-time acceptance on both stores. Most rejections of an app like this come
 from three things: looking like a government app, a store listing that does not match the app,
@@ -15,55 +16,18 @@ and a broken privacy-policy link. Each is handled below.
 
 | # | Blocker | Status on 29 Oct 2026 | What to do |
 |---|---|---|---|
-| 0.1 | **Website is down while it moves from Vercel to Hostinger.** The domain already points to Hostinger, which serves only its placeholder, so **`/privacy`** and **`/support`** do not open. Both stores reject an app whose privacy link does not open. | In progress | Finish §0.1, then check both links. |
-| 0.2 | Privacy policy and support pages list `admin@wtsolutions.cc` as the contact. The product is attributed to Pahad Pulse alone, and a reviewer comparing the developer name with that address may ask who the developer is. | Decide | Create `support@pahadpulse.live` (Hostinger email already serves the domain) and use it on both pages and in both consoles. |
+| 0.1 | Website, **`/privacy`** and **`/support`** must open, or both stores reject the app. | Done 2 Dec 2026 — the site runs on the droplet beside the API (`project/operations.md`) | Open both links on a phone on mobile data on the day you submit. |
+| 0.2 | Privacy policy and support pages list `admin@wtsolutions.cc` as the contact. The product is attributed to Pahad Pulse alone, and a reviewer comparing the developer name with that address may ask who the developer is. | Decide | Create `support@pahadpulse.live` (needs a mailbox on the domain; DNS is at GoDaddy) and use it on both pages and in both consoles. |
 | 0.3 | Mac disk space (~2 GB free). An Xcode archive needs 6–8 GB. | Blocks iOS | Free space (npm/Expo/pnpm caches, old simulators, old Xcode archives) before **Product → Archive**. |
 | 0.4 | Installed copies of older builds call the suspended Render server and show no data. | Fixed by this release | Ship Android 1.0.1 (8) and iOS 1.0.2 (8) promptly. A reviewer testing an older TestFlight or internal build would see an empty app. |
-
-### 0.1 Move the website to Hostinger
-
-The website is a Next.js app in `web/`. It runs as a Hostinger **Node.js web app** (the same
-setup as other sites on this account); Vercel is retired once it works.
-
-1. Delete the placeholder website **pahadpulse.live** (type PHP/HTML, created 12 Oct 2026):
-   **Websites → pahadpulse.live → Advanced → Delete website**. A domain can belong to only one
-   website, and this one shows nothing but "Default page". Email (MX) is not affected.
-2. **Websites → Add website → Node.js web app → Import Git repository** → GitHub
-   `Prat05devs/pahadpulse`. Settings:
-
-   | Setting | Value |
-   |---|---|
-   | Framework preset | **Next.js** |
-   | Branch | `main` |
-   | Root directory | `web` |
-   | Node version | 22.x |
-   | Build command / output | `npm run build` / `.next` |
-   | Package manager | npm |
-   | Environment variables | `NEXT_PUBLIC_API_URL=https://api.pahadpulse.live/api` and `NEXT_PUBLIC_SITE_URL=https://www.pahadpulse.live` (read at build time — redeploy after changing them) |
-   | Domain | `pahadpulse.live` — connect with the **DNS records** option, never by changing nameservers |
-   | Auto-deployment | On |
-
-3. Check **Domains → pahadpulse.live → DNS records** afterwards: `@` and `www` point to the new
-   app, `A api → 139.59.72.220` is still there, MX/TXT/autodiscover/autoconfig unchanged.
-4. When `https://www.pahadpulse.live`, `/privacy`, `/support` and `/roads` open with SSL, remove
-   both domains from the Vercel project and delete or pause it.
-
----|---|---|
-   | A | `@` | `216.198.79.1` (Vercel) — delete any `82.25.106.128` A record and any ALIAS / AAAA on `@` |
-   | CNAME | `www` | `360933028f560c3c.vercel-dns-017.com` |
-   | A | `api` | `139.59.72.220` (DigitalOcean droplet) — keep |
-   | MX, TXT, autodiscover, autoconfig | — | keep as they are |
-
-4. Check after 5–15 minutes: `https://www.pahadpulse.live/privacy` and `/support` open, and
-   `curl -sI https://www.pahadpulse.live | grep server` says `Vercel`.
 
 ---
 
 ## 1. How Pahad Pulse must present itself (both stores)
 
-Pahad Pulse is an **independent, free, non-commercial platform** that organises information
-already published online by public bodies. It is **not** a government app and must never look
-like one. Both stores reject apps that imply government affiliation without authorisation
+Pahad Pulse is an **independent, free, non-commercial platform** that showcases information
+already published openly online. It is **not** made by, for or on behalf of any government, and
+must never look like it is. Both stores reject apps that imply government affiliation without authorisation
 (Google Play *Misleading Claims* and *Government apps* requirements; Apple guidelines 5.2.1 and
 2.3).
 
@@ -86,10 +50,11 @@ like one. Both stores reject apps that imply government affiliation without auth
 - Screenshots of department websites.
 - The developer name or contact email of anyone other than Pahad Pulse.
 
-**Road closures are the one exception to "public data only":** they are shown with written
-permission from PWD Uttarakhand, approved by the Transport Minister of Uttarakhand. Mention the
-permission only in the private reviewer notes (§4.6, §3.5), never in public listing text — it
-would read as an endorsement.
+**Road closures** come from PWD Uttarakhand's public road-closure dashboard. PWD's website
+policy allows reproduction with permission, and that permission is held in writing. Say only
+that in the private reviewer notes (§3.6, §4.6) — it answers Apple 5.2.2 ("Authorization must be
+provided upon request"). Never mention who approved it, and never mention it in public listing
+text: either would read as a government endorsement or partnership.
 
 ---
 
@@ -100,46 +65,43 @@ would read as an endorsement.
 | Field | Limit | Text |
 |---|---|---|
 | App name (Play title / App Store name) | 30 | `Pahad Pulse` |
-| App Store subtitle | 30 | `Uttarakhand data, sourced` |
+| App Store subtitle | 30 | `Uttarakhand Weather & Roads` (27) |
 | Play short description | 80 | `Independent app for Uttarakhand weather, alerts, roads and district data.` (75) |
-| App Store promotional text | 170 | `Weather, air quality, alerts, road closures and district data for Uttarakhand — every figure linked to the public source that published it.` |
-| App Store keywords | 100 | `Uttarakhand,weather,alerts,roads,landslide,AQI,earthquake,districts,tourism,Dehradun,public data` |
+| App Store promotional text | 170 | `Weather, road closures, alerts and district facts for Uttarakhand in one free app, built on publicly available data, with the source shown for every figure.` (156) |
+| App Store keywords | 100 | `char,dham,yatra,kedarnath,badrinath,dehradun,nainital,rishikesh,landslide,rain,alert,aqi,earthquake` (99) |
 
-The current keyword draft in `APP_STORE_RELEASE.md` ends with `government data`; replace it with
-`public data` as above.
+Keywords skip every word already in the name and subtitle (Pahad, Pulse, Uttarakhand, Weather,
+Roads): the App Store indexes those fields together and matches across them, so `kedarnath` here
+plus `Weather` in the subtitle answers "kedarnath weather", and `char,dham,yatra` answers "char
+dham yatra". Every place named is a Trip Check destination in the app (guideline 2.3.7: keywords
+must describe the app). Never add "government", "official", "sarkari" or another app's name.
 
 ### 2.2 Full description (use on both stores)
 
 ```
-Pahad Pulse brings the public information people in Uttarakhand look for every day into one
-clear, free app — weather, air quality, alerts, road closures and district data — with every
-figure linked to the source that published it.
+Weather, road closures, alerts and district facts for Uttarakhand, in one clear and free app.
+
+Pahad Pulse brings together information that is already published openly online, puts it on a map and on simple screens, and shows you where every figure comes from. No searching across a dozen websites, no account and no ads.
 
 WHAT YOU CAN DO
+• Map: explore all 13 districts on a terrain map, with recent earthquakes, satellite fire detections and disaster events.
+• Road closures: roads closed or partly open across the state, and roads reopened in the last day.
+• Alerts: weather and disaster warnings for Uttarakhand, ordered by urgency, with optional notifications when a new one is issued.
 • Weather and air quality for every district, with forecasts.
-• Active weather and disaster alerts for the districts you follow, with optional notifications.
-• Road closures and reopenings across the state, as reported by PWD divisions.
-• Satellite fire detections, recent earthquakes and disaster events on an interactive map.
-• District profiles: population, connectivity, tourism and development indicators.
-• Trip Check: the conditions for a destination on the date you plan to travel.
-• English and Hindi, light and dark themes, and recently loaded data available offline.
+• Trip Check: choose a place and a date (Kedarnath, Badrinath, Nainital, Rishikesh, Auli or anywhere else) and see the warnings, rain forecast, road closures, mobile signal and who to call for that day.
+• Travel: Char Dham and other popular destinations, with practical links.
+• District profiles: population, literacy, internet speed, tourism and more, and districts compared side by side.
+• Ask Pahad Pulse: type a question such as "weather in Almora" and get the answer with its source.
+• English and Hindi, light and dark themes, and recently loaded data stays available when the signal drops.
 
-SOURCES
-Information comes from publicly available data published by, among others, the India
-Meteorological Department (IMD), NDMA SACHET, PWD Uttarakhand, Open-Meteo, USGS, NASA FIRMS,
-GDACS and the Census of India. Each screen names its source, the date the data describes, and
-links to the original.
+EVERY FIGURE HAS A SOURCE
+Each screen names who published the data, the date it describes and how fresh it is, with a link to the original. Sources include the India Meteorological Department (IMD), NDMA SACHET, PWD Uttarakhand, the Census of India, Open-Meteo, USGS, NASA FIRMS and GDACS.
 
 AN INDEPENDENT APP
-Pahad Pulse is an independent, non-commercial platform. It is not a government app and is not
-affiliated with, endorsed by or operated by the Government of Uttarakhand, the Government of
-India or any of their departments. It does not issue official warnings: for safety decisions,
-always follow the issuing authority linked in the app.
+Pahad Pulse is independent and non-commercial. It is not affiliated with, endorsed by or operated by any government body. It does not issue warnings of its own: for safety decisions, always follow the authority that issued the warning, linked in the app.
 
 PRIVACY
-No account, no ads, no tracking. If you turn on alerts, the app stores only a notification
-token, your platform and your language so it can send them; you can turn them off at any time.
-Privacy policy: https://www.pahadpulse.live/privacy
+No account, no ads, no tracking. Notifications are optional; if you turn them on, the app stores only a notification token, your platform and your language. Privacy policy: https://www.pahadpulse.live/privacy
 ```
 
 ### 2.3 Release notes for this release (Android 1.0.1 (8), iOS 1.0.2 (8))
@@ -147,20 +109,23 @@ Privacy policy: https://www.pahadpulse.live/privacy
 Play limit 500 characters; App Store "What's New" 4,000. Use the same text:
 
 ```
-• Road closures: see roads closed or partly reopened across Uttarakhand, and roads reopened in
-  the last day, as reported by PWD divisions.
-• Faster, more reliable data: the app now connects to our new servers in India.
-• Security improvements to the map.
-• Fixes: source links always shown; smoother cards on Android.
+• Road closures: see roads closed or partly open across Uttarakhand, and roads reopened in the last day, as published by PWD Uttarakhand.
+• Faster, more reliable data from our new servers in India.
+• Updated figures: literacy rate from PLFS 2025, and internet speed in every district for July to September 2026.
+• Satellite fire detections on the map, updated every 30 minutes.
+• The map now loads a fixed, verified version of its mapping library.
+• Fix: source links are always shown.
 ```
 
 Hindi (Play allows per-language notes; add if you publish a Hindi listing):
 
 ```
-• सड़क बंद होने की जानकारी: पूरे उत्तराखण्ड में बंद या आंशिक रूप से खुली सड़कें, और पिछले एक दिन में खुली सड़कें — PWD डिवीज़नों की रिपोर्ट के अनुसार।
-• तेज़ और भरोसेमंद डेटा: ऐप अब भारत में स्थित हमारे नए सर्वर से जुड़ता है।
-• मानचित्र की सुरक्षा में सुधार।
-• सुधार: स्रोत लिंक हमेशा दिखते हैं; Android पर कार्ड बेहतर दिखते हैं।
+• सड़कें बंद: पूरे उत्तराखण्ड में बंद या आंशिक रूप से खुली सड़कें, और पिछले एक दिन में खुली सड़कें, PWD उत्तराखण्ड की प्रकाशित जानकारी के अनुसार।
+• तेज़ और भरोसेमंद डेटा, भारत में स्थित हमारे नए सर्वर से।
+• नए आँकड़े: PLFS 2025 की साक्षरता दर, और जुलाई से सितंबर 2026 तक हर ज़िले की इंटरनेट स्पीड।
+• मानचित्र पर उपग्रह से मिली आग की जानकारी, हर 30 मिनट में अपडेट।
+• मानचित्र अब अपनी मैपिंग लाइब्रेरी का तय और सत्यापित संस्करण लोड करता है।
+• सुधार: स्रोत लिंक हमेशा दिखते हैं।
 ```
 
 ### 2.4 URLs
@@ -257,11 +222,17 @@ Screenshots must be of the real app with real data. Do not add text such as "Off
 ### 3.6 Reviewer notes (Play: **App content → App access → Instructions**, or the release notes field for reviewers if offered)
 
 ```
-Pahad Pulse is an independent, free, non-commercial app. It is not affiliated with any
-government. It displays publicly available information (weather, alerts, earthquakes,
-satellite fire detections, statistics), each item linked to its publisher. No login is needed.
-Road-closure data is shown with written permission from PWD Uttarakhand, approved by the
-Transport Minister of Uttarakhand; a copy is available on request.
+Pahad Pulse is an independent, free, non-commercial app about Uttarakhand, India. It is not a government app and is not affiliated with any government body; the app says so under More > Data and technology.
+
+The app presents information that its publishers make openly available online: weather and air quality (Open-Meteo), weather and disaster alerts (IMD, NDMA SACHET), earthquakes (USGS), satellite fire detections (NASA FIRMS), disaster events (GDACS), district statistics (Census of India and published state statistics) and road closures (PWD Uttarakhand's public road-closure dashboard). Every screen names its source and links to the original. PWD's website policy allows its material to be reproduced with permission; we hold that permission in writing.
+
+Beyond the source websites, the app offers an interactive terrain map with live layers, followed districts, optional alert notifications, Trip Check (warnings, rain forecast, road closures and mobile signal for a place on a chosen date), district comparisons, a question box that finds answers in the app's data, offline access to recently loaded data, and a full Hindi interface.
+
+The Schemes and Budget screens are information only, with links to each programme's own website. The app takes no applications, payments or personal details.
+
+No account or login is needed. Notifications are optional and are requested only when the user chooses to turn them on. The app does not request location, camera, photos or tracking.
+
+New in 1.0.2: the app connects to our new servers in India; road closures from PWD Uttarakhand are shown; the map loads a pinned, integrity-checked version of its mapping library; source links are always visible.
 ```
 
 ### 3.7 Releasing
@@ -337,21 +308,22 @@ countries you want) and leave the EU out. Add the EU later once you decide on tr
 - **Notes** (paste):
 
 ```
-Pahad Pulse is an independent, free, non-commercial app for people in Uttarakhand, India. It is
-not affiliated with any government and says so in the app (Settings → About). It organises
-publicly available information — weather and air quality (Open-Meteo), weather and disaster
-alerts (NDMA SACHET), earthquakes (USGS), satellite fire detections (NASA FIRMS), disaster
-events (GDACS) and district statistics (Census of India and state publications) — and every
-item links to its publisher.
+Pahad Pulse is an independent, free, non-commercial app about Uttarakhand, India. It is not a government app and is not affiliated with any government body; the app says so under More > Data and technology.
 
-Road-closure data is shown with written permission from PWD Uttarakhand, approved by the
-Transport Minister of Uttarakhand. A copy is attached.
+The app presents information that its publishers make openly available online: weather and air quality (Open-Meteo), weather and disaster alerts (IMD, NDMA SACHET), earthquakes (USGS), satellite fire detections (NASA FIRMS), disaster events (GDACS), district statistics (Census of India and published state statistics) and road closures (PWD Uttarakhand's public road-closure dashboard). Every screen names its source and links to the original. PWD's website policy allows its material to be reproduced with permission; we hold that permission in writing.
 
-No account is needed. Notifications are optional: the app asks before enabling alerts for the
-districts a user follows, and the app works fully without them.
+Beyond the source websites, the app offers an interactive terrain map with live layers, followed districts, optional alert notifications, Trip Check (warnings, rain forecast, road closures and mobile signal for a place on a chosen date), district comparisons, a question box that finds answers in the app's data, offline access to recently loaded data, and a full Hindi interface.
+
+The Schemes and Budget screens are information only, with links to each programme's own website. The app takes no applications, payments or personal details.
+
+No account or login is needed. Notifications are optional and are requested only when the user chooses to turn them on. The app does not request location, camera, photos or tracking.
+
+New in 1.0.2: the app connects to our new servers in India; road closures from PWD Uttarakhand are shown; the map loads a pinned, integrity-checked version of its mapping library; source links are always visible.
 ```
 
-- **Attachment:** the signed permission document (PDF).
+- **Attachment:** the PWD permission (PDF), **only if** it reads as a plain permission to
+  reproduce material. If it presents Pahad Pulse as a government project or partnership, attach
+  nothing and send it only if App Review asks (5.2.2 allows "upon request").
 
 ### 4.7 Guidelines this app is most likely to be checked against
 
@@ -361,7 +333,7 @@ districts a user follows, and the app works fully without them.
 | 4.2 Minimum functionality | "Repackaged website" or "collection of links" | Native map, district following, alert notifications, offline data, Trip Check, Hindi — say so in the description |
 | 4.5.4 Push notifications | Notifications required, or used for marketing | Optional, opt-in, alerts only, never promotions |
 | 5.1.1 Privacy | Privacy link missing in app or console | Link in Settings and in App Store Connect — **must open** (§0.1) |
-| 5.2.1 / 5.2.2 Third-party content | Implying official status; no permission for content | Independent disclaimer; sources linked; PWD permission attached |
+| 5.2.1 / 5.2.2 Third-party content | Implying official status; no permission for content | Independent disclaimer; sources linked; PWD permission held and attached or sent on request (§4.6) |
 
 ---
 
@@ -387,7 +359,7 @@ districts a user follows, and the app works fully without them.
 ## 6. Submission checklist
 
 **Before either store**
-- [ ] Website running on Hostinger; `/privacy` and `/support` open (§0.1)
+- [x] Website live; `/privacy` and `/support` open (§0.1) — recheck on the day
 - [ ] Support email decided and updated on the site and in both consoles (§0.2)
 - [ ] `https://api.pahadpulse.live/ready` returns ready
 - [ ] Screenshots captured from this release with live data, including Road closures
