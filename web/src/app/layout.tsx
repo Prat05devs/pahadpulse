@@ -1,19 +1,32 @@
 import type { Metadata } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { DEFAULT_SOCIAL_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
+/*
+ * Self-hosted, not `next/font/google`. That loader downloads the fonts during `next build`,
+ * and Google intermittently answers with extensionless `/l/font?kit=` URLs that crash it
+ * ("Cannot read properties of null (reading '1')", vercel/next.js#99114; the fix is not in
+ * 15.x). A release must not depend on a third party answering well at build time.
+ *
+ * Each file is the family's official variable font (google/fonts, SIL OFL 1.1 — licences
+ * beside them), cut to Google's own Latin + Latin Extended ranges so `₹` renders in the
+ * brand face. See fonts/README.md to regenerate them.
+ */
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
+  weight: '100 900',
+  style: 'normal',
   display: 'swap',
   variable: '--font-ui',
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
+const jakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '200 800',
+  style: 'normal',
   display: 'swap',
   variable: '--font-heading',
-  weight: ['500', '600', '700', '800'],
 });
 
 /**
