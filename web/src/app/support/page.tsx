@@ -3,12 +3,17 @@ import { AlertTriangle, BookOpen, LifeBuoy, Mail, RefreshCw, ShieldCheck } from 
 
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Support',
   description:
     'Get help with Pahad Pulse, report a data correction, or send accessibility feedback.',
   path: '/support',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Pahad Pulse support', 'Pahad Pulse help', 'report Uttarakhand data correction'],
 });
 
@@ -45,6 +50,7 @@ const faqs = [
 export default function SupportPage() {
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Support')} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">
@@ -56,8 +62,8 @@ export default function SupportPage() {
               Support
             </h1>
             <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
-              Get help with the app or website, report a source-backed correction, or tell us
-              about an accessibility problem.
+              Get help with the app or website, report a source-backed correction, or tell us about
+              an accessibility problem.
             </p>
           </div>
         </header>
@@ -66,7 +72,10 @@ export default function SupportPage() {
           <section className="grid gap-4 md:grid-cols-2" aria-labelledby="contact-support">
             <div className="surface-card p-5 sm:p-6">
               <Mail className="size-6 text-accent" strokeWidth={1.8} aria-hidden="true" />
-              <h2 id="contact-support" className="mt-4 font-display text-xl font-semibold text-text-light">
+              <h2
+                id="contact-support"
+                className="mt-4 font-display text-xl font-semibold text-text-light"
+              >
                 Email support
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -98,7 +107,10 @@ export default function SupportPage() {
           <section aria-labelledby="common-questions">
             <div className="mb-4 flex items-center gap-3">
               <BookOpen className="size-5 text-accent" aria-hidden="true" />
-              <h2 id="common-questions" className="font-display text-2xl font-semibold text-text-light">
+              <h2
+                id="common-questions"
+                className="font-display text-2xl font-semibold text-text-light"
+              >
                 Common questions
               </h2>
             </div>

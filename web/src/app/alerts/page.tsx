@@ -1,17 +1,22 @@
 import React from 'react';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { AlertCard } from '@/features/alerts/components';
 import { fetchActiveAlerts, fetchRecentAlerts } from '@/features/alerts/services';
 import { TerrainMap, fetchAlertFeatures } from '@/features/map';
 import { fetchRecentSeismic } from '@/features/seismic/services';
 import { SeismicPanel } from '@/features/seismic/components/seismic-panel';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Uttarakhand Weather & Disaster Alerts Today',
   description:
     'See active weather, disaster, road, river, and seismic information across Uttarakhand on one source-aware public dashboard.',
   path: '/alerts',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     'Uttarakhand weather alerts',
     'Uttarakhand disaster alerts',
@@ -69,6 +74,7 @@ export default async function AlertsPage() {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Alerts')} />
       <div className="relative min-h-screen bg-bg-light">
         {/* Backdrop for the glass cards. Fixed so it does not scroll with them, and low
             enough in opacity that it never competes with warning text. */}

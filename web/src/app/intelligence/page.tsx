@@ -3,12 +3,17 @@ import { IntelligenceWorkspace } from '@/features/intelligence/components/intell
 import { parseIntelligenceFilters } from '@/features/intelligence/model';
 import { loadIntelligenceWorkspace } from '@/features/intelligence/workspace-data';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 
-export const metadata = buildPageMetadata({
-  title: 'Uttarakhand Sector Intelligence',
+const SEO = {
+  title: 'Uttarakhand Statistics by Sector',
   description:
     'Explore Uttarakhand public-data intelligence across demographics, health, education, economy, industry, and connectivity in one unified platform.',
   path: '/intelligence',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     'Uttarakhand development indicators',
     'Uttarakhand sector data',
@@ -28,6 +33,7 @@ export default async function IntelligencePage({ searchParams }: IntelligencePag
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Statistics')} />
       <IntelligenceWorkspace data={data} filters={filters} />
     </DashboardLayout>
   );

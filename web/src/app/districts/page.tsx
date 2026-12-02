@@ -1,6 +1,18 @@
 import React from 'react';
 import { z } from 'zod';
 import { buildPageMetadata } from '@/lib/seo';
+import {
+  JsonLd,
+  QuickAnswers,
+  datasetNode,
+  districtListFaq,
+  faqNodes,
+  fetchDistrictRows,
+  itemListNode,
+  pageNodes,
+  temporalRange,
+} from '@/features/seo';
+import { DistrictTable } from '@/features/districts/components/district-table';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { apiClient } from '@/lib/api';
 import { DistrictSummarySchema } from '@/features/dashboard/schemas';
@@ -10,11 +22,15 @@ import {
   type CarouselDistrict,
 } from '@/features/districts/components/district-carousel';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Uttarakhand District List: All 13 Districts',
   description:
     'Uttarakhand has 13 districts: 7 in the Garhwal division and 6 in Kumaon. Open any district for its weather, alerts, population and other public data.',
   path: '/districts',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     '13 districts of Uttarakhand',
     'Uttarakhand district data',
@@ -61,6 +77,54 @@ export default async function DistrictsListPage() {
     ])
   );
 
+  // The table and the answers below the carousel. Its own failure only removes them.
+  const rows = await fetchDistrictRows().catch(() => null);
+  const faq = rows === null ? [] : districtListFaq(rows);
+  const figureDates = (rows ?? []).flatMap((row) =>
+    [row.population, row.literacy, row.sexRatio, row.perCapitaIncome].flatMap((figure) =>
+      figure ? [figure.vintage] : []
+    )
+  );
+  const structuredData = [
+    ...pageNodes(SEO, 'Districts'),
+    ...(districts === null || districts.length === 0
+      ? []
+      : [
+          itemListNode(
+            SEO.path,
+            'Districts of Uttarakhand',
+            districts.map((district) => ({
+              name: district.name.en,
+              path: `/districts/${district.slug}`,
+            }))
+          ),
+        ]),
+    ...faqNodes(SEO.path, faq),
+    ...(rows === null
+      ? []
+      : [
+          datasetNode({
+            path: SEO.path,
+            name: 'Districts of Uttarakhand: population, literacy, sex ratio and per-capita income',
+            description:
+              'All districts of Uttarakhand, India, with division, headquarters, Census 2011 population, literacy rate and sex ratio, and per-capita district domestic product from the Directorate of Economics & Statistics, Uttarakhand.',
+            values: [
+              { name: 'Population', unitText: 'people' },
+              { name: 'Literacy rate', unitText: 'percent' },
+              { name: 'Sex ratio', unitText: 'women per 1,000 men' },
+              { name: 'Per-capita income', unitText: 'INR' },
+            ],
+            basedOn: rows.flatMap((row) =>
+              [row.population, row.literacy, row.sexRatio, row.perCapitaIncome].map(
+                (figure) => figure?.source?.url ?? null
+              )
+            ),
+            temporalCoverage: temporalRange(figureDates),
+            keywords: ['Uttarakhand districts', 'district list', 'Garhwal', 'Kumaon'],
+          }),
+        ]),
+  ];
+
   const cards: CarouselDistrict[] = (districts ?? []).map((district) => {
     const reading = weatherByslug.get(district.slug) ?? null;
     return {
@@ -84,6 +148,7 @@ export default async function DistrictsListPage() {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={structuredData} />
       <div className="relative min-h-screen bg-bg-light">
         <div
           aria-hidden="true"
@@ -92,7 +157,7 @@ export default async function DistrictsListPage() {
 
         <div className="px-4 pb-2 pt-6 sm:px-6 md:pt-8">
           <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl md:text-4xl">
-            Districts
+            Districts of Uttarakhand
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Thirteen districts, each shown by the place it is known for. Swipe or use the arrows.
@@ -115,6 +180,22 @@ export default async function DistrictsListPage() {
             <DistrictCarousel districts={cards} />
           )}
         </div>
+
+        {rows !== null && rows.length > 0 && (
+          <div className="space-y-6 px-4 pb-10 sm:px-6">
+            <section aria-labelledby="district-list">
+              <h2
+                id="district-list"
+                className="mb-3 text-lg font-semibold tracking-tight text-text-light sm:text-xl"
+              >
+                All {rows.length} districts of Uttarakhand
+              </h2>
+              <DistrictTable rows={rows} />
+            </section>
+
+            <QuickAnswers id="district-answers" title="Quick answers" entries={faq} />
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

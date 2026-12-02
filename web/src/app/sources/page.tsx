@@ -4,12 +4,17 @@ import { BookOpenCheck, Database, ExternalLink, ShieldAlert } from 'lucide-react
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { fetchSources } from '@/features/sources/services';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, dataCatalogNode, pageNodes } from '@/features/seo';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'References & Data Sources',
   description:
     'Every dataset Pahad Pulse reads, the department that publishes it, its licence and a link to the original source.',
   path: '/sources',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Uttarakhand open data sources', 'Pahad Pulse data sources'],
 });
 
@@ -94,8 +99,28 @@ export default async function SourcesPage() {
     error = caught instanceof Error ? caught.message : 'Sources could not be loaded';
   }
 
+  // The registry the page lists, as a catalogue of the original datasets.
+  const structuredData = [
+    ...pageNodes(SEO, 'Data sources'),
+    ...(sources === null || sources.length === 0
+      ? []
+      : [
+          dataCatalogNode(
+            SEO.path,
+            sources.map((source) => ({
+              key: source.key,
+              publisher: source.department.en,
+              attribution: source.attribution,
+              url: source.url,
+              licence: source.licence,
+            }))
+          ),
+        ]),
+  ];
+
   return (
     <DashboardLayout>
+      <JsonLd nodes={structuredData} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">

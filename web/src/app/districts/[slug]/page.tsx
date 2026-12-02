@@ -6,7 +6,7 @@ import { Clock3 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { ApiError, apiClient } from '@/lib/api';
 import { z } from 'zod';
-import { AreaSchema } from '@/features/dashboard/schemas';
+import { AreaSchema, type Area } from '@/features/dashboard/schemas';
 import { ActiveAlertsSchema } from '@/features/alerts/schemas';
 import { AlertCard } from '@/features/alerts/components';
 import { AreaIndicatorsSchema } from '@/features/indicators/schemas';
@@ -16,7 +16,21 @@ import { TerrainMap, fetchAlertFeatures, fetchDistrictFeatures } from '@/feature
 import { formatIndicatorValue } from '@/features/indicators/format';
 import { ConnectivityPanel, DistrictNetworkSchema } from '@/features/connectivity';
 import { buildPageMetadata } from '@/lib/seo';
-import { districtNodes, toJsonLd } from '@/features/seo';
+import {
+  JsonLd,
+  QuickAnswers,
+  datasetNode,
+  districtFaq,
+  districtNodes,
+  districtPlaceId,
+  faqNodes,
+  fetchRankings,
+  pageNodes,
+  temporalRange,
+  type DistrictFacts,
+  type PageSeo,
+  type Rankings,
+} from '@/features/seo';
 
 const DistrictDetailSchema = z.object({
   district: AreaSchema,
@@ -32,6 +46,37 @@ function isMissingDistrict(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 404 || err.status === 400);
 }
 
+/** The title and description people see in search results, built from the district itself. */
+function districtSeo(slug: string, district: Area): PageSeo {
+  const name = district.name.en;
+  const hindiName = district.name.hi ? ` (${district.name.hi})` : '';
+  const headquarters = district.headquarters ? ` Headquarters: ${district.headquarters.en}.` : '';
+  return {
+    title: `${name} District: Weather, Alerts & Data`,
+    description: `${name}${hindiName} district, Uttarakhand: today's weather, active alerts, internet speed, population and other public figures, each linked to its source.${headquarters}`,
+    path: `/districts/${slug}`,
+  };
+}
+
+/** The newest quarter's fixed and mobile download speeds, for the district's answers. */
+function latestInternet(
+  network: z.infer<typeof DistrictNetworkSchema> | null
+): DistrictFacts['internet'] {
+  const quarterStart = network?.connections
+    .map((connection) => connection.quarterStart)
+    .sort()
+    .at(-1);
+  if (network === null || quarterStart === undefined) return null;
+  const inQuarter = network.connections.filter((c) => c.quarterStart === quarterStart);
+  const provenance = inQuarter.find((c) => c.provenance !== null)?.provenance ?? null;
+  return {
+    quarterStart,
+    fixedMbps: inQuarter.find((c) => c.kind === 'fixed')?.downloadMbps ?? null,
+    mobileMbps: inQuarter.find((c) => c.kind === 'mobile')?.downloadMbps ?? null,
+    source: provenance === null ? null : { label: provenance.department.en, url: provenance.url },
+  };
+}
+
 interface DistrictDetailPageProps {
   params: Promise<{
     slug: string;
@@ -43,11 +88,8 @@ export async function generateMetadata({ params }: DistrictDetailPageProps): Pro
   try {
     const { district } = await apiClient.get(`/areas/districts/${slug}`, DistrictDetailSchema);
     const name = district.name.en;
-    const headquarters = district.headquarters ? ` Headquarters: ${district.headquarters.en}.` : '';
-    const hindiName = district.name.hi ? ` (${district.name.hi})` : '';
     return buildPageMetadata({
-      title: `${name} District: Weather, Alerts & Data`,
-      description: `${name}${hindiName} district, Uttarakhand: today's weather, active alerts, internet speed, population and other public figures, each linked to its source.${headquarters}`,
+      ...districtSeo(slug, district),
       path: `/districts/${slug}`,
       keywords: [`${name} district`, `${name} weather`, `${name} population`],
     });
@@ -100,6 +142,7 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
   let network = null;
   let districts = null;
   let mapAlerts = null;
+  let rankings: Rankings | null = null;
   let error = null;
 
   try {
@@ -111,6 +154,7 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
       networkData,
       districtFeatures,
       alertFeatures,
+      rankingsData,
     ] = await Promise.all([
       apiClient.get(`/areas/districts/${slug}`, DistrictDetailSchema),
       apiClient.get(`/areas/${slug}/alerts`, ActiveAlertsSchema).catch(() => null),
@@ -120,6 +164,8 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
       // The map degrades to absent rather than failing the page (geography.md §7).
       fetchDistrictFeatures().catch(() => null),
       fetchAlertFeatures().catch(() => null),
+      // Only for "the 4th largest of 13" in the answers; they read fine without it.
+      fetchRankings().catch(() => null),
     ]);
 
     district = districtData;
@@ -129,6 +175,7 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
     network = networkData;
     districts = districtFeatures;
     mapAlerts = alertFeatures;
+    rankings = rankingsData;
   } catch (err) {
     if (isMissingDistrict(err)) notFound();
     error = err instanceof Error ? err.message : 'Failed to load district data';
@@ -151,20 +198,64 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
   const tehsils = district.tehsils || [];
   const totalVillages = tehsils.reduce((sum, tehsil) => sum + tehsil.villages.length, 0);
 
-  const structuredData = toJsonLd(
-    districtNodes({
+  const seo = districtSeo(slug, districtData);
+  const faq = districtFaq({
+    name: districtData.name,
+    division: districtData.division,
+    headquarters: districtData.headquarters,
+    tehsils: tehsils.map((tehsil) => tehsil.name.en),
+    districtCount: rankings?.population.size ?? 0,
+    population: rankings?.population.get(slug) ?? null,
+    literacy: rankings?.literacy_rate.get(slug) ?? null,
+    sexRatio: rankings?.sex_ratio.get(slug) ?? null,
+    perCapitaIncome: rankings?.per_capita_income.get(slug) ?? null,
+    internet: latestInternet(network),
+  });
+  // Published figures only: a demo placeholder is shown on the page as one, and is never
+  // offered to search engines as data.
+  const published = (indicators?.values ?? []).filter(
+    (ind) => ind.provenance !== null && ind.provenance.sourceKey !== 'pahad-pulse-demo-data'
+  );
+  const structuredData = [
+    ...pageNodes(seo, [
+      { name: 'Districts', path: '/districts' },
+      { name: districtData.name.en, path: seo.path },
+    ]),
+    ...districtNodes({
       slug,
       nameEn: districtData.name.en,
       nameHi: districtData.name.hi,
       headquarters: districtData.headquarters?.en ?? null,
       centroid: districtData.centroid,
       lgdCode: districtData.officialIds.lgd,
-    })
-  );
+    }),
+    ...faqNodes(seo.path, faq),
+    ...(published.length === 0
+      ? []
+      : [
+          datasetNode({
+            path: seo.path,
+            name: `${districtData.name.en} district, Uttarakhand: public statistics`,
+            description: `Published figures for ${districtData.name.en} district in Uttarakhand, India: ${published
+              .slice(0, 6)
+              .map((ind) => ind.indicator.label.en.toLowerCase())
+              .join(', ')} and more, each dated and linked to the department that published it.`,
+            about: districtPlaceId(slug),
+            values: published.map((ind) => ({
+              name: ind.indicator.label.en,
+              value: ind.value,
+              unitText: ind.indicator.unit,
+              date: ind.vintage,
+            })),
+            basedOn: published.map((ind) => ind.provenance?.url ?? null),
+            temporalCoverage: temporalRange(published.map((ind) => ind.vintage)),
+          }),
+        ]),
+  ];
 
   return (
     <DashboardLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
+      <JsonLd nodes={structuredData} />
       <div className="min-h-screen bg-bg-light">
         {/* Header */}
         <div className="bg-bg-dark px-4 py-6 text-text-dark sm:px-6 md:py-8">
@@ -269,6 +360,12 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
               <ConnectivityPanel data={network} />
             </section>
           )}
+
+          <QuickAnswers
+            id="district-answers"
+            title={`${districtData.name.en} district: quick answers`}
+            entries={faq}
+          />
 
           {/* Figures the catalogue expects for a district but which nothing published has
               supplied yet. Named rather than left out: a row that simply is not drawn cannot

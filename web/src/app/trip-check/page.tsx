@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AlertTriangle, CalendarCheck, CloudRain, Phone, Signal } from 'lucide-react';
 import { z } from 'zod';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { apiClient } from '@/lib/api';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { DistrictSummarySchema } from '@/features/dashboard/schemas';
@@ -22,11 +23,15 @@ import {
 import { TripCheckForm } from '@/features/trip-check/components/trip-check-form';
 import { TripCheckReport } from '@/features/trip-check/components/trip-check-report';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Trip Check: Uttarakhand Travel Conditions by Date',
   description:
     'Before you travel in Uttarakhand, see official warnings, the rain forecast, mobile signal and helplines for any destination or district on your date.',
   path: '/trip-check',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     'Uttarakhand travel conditions',
     'Kedarnath weather warning',
@@ -96,6 +101,7 @@ export default async function TripCheckPage({ searchParams }: TripCheckPageProps
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Trip Check')} />
       <div className="min-h-full">
         <header className="relative isolate overflow-hidden border-b border-border bg-gradient-to-br from-sky-50 via-surface to-emerald-50">
           <div

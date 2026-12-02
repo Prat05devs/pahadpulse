@@ -1,6 +1,7 @@
 import React from 'react';
 import { CloudSun, Wind } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { apiClient } from '@/lib/api';
 import { WeatherDataSchema } from '@/features/weather/schemas';
@@ -11,11 +12,15 @@ import {
   AirQualitySummary,
 } from '@/features/air-quality/components/air-quality-panel';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Uttarakhand Weather Today & AQI by District',
   description:
     'Track current weather and air quality across every Uttarakhand district, with transparent sources and timestamps behind each available reading.',
   path: '/hydromet',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Uttarakhand weather', 'Uttarakhand air quality', 'district weather Uttarakhand'],
 });
 
@@ -51,6 +56,7 @@ export default async function WeatherPage() {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Weather and air quality')} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-6 lg:px-8">

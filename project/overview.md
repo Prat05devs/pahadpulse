@@ -292,6 +292,14 @@ Things that shape decisions across every module.
   address, not a byline).
 - **Numerals stay Latin in both locales.** Devanagari digits are not used; they hurt scanning
   in tables and break `tabular-nums` alignment.
+- **Search engines and AI assistants read the answers people see.** Public pages answer the
+  questions people search ("how many districts in uttarakhand", "dehradun population in
+  lakhs") in a visible quick-answers block built from the API's sourced figures, each with its
+  period and source, and repeat exactly those answers as FAQPage and Dataset JSON-LD
+  (`web/src/features/seo`). Markup never states what the page does not show; a missing figure
+  drops its question rather than being filled in; `/llms.txt` is generated from the same
+  builders. Titles and descriptions go in `<head>` for every client (`htmlLimitedBots: /.*/`),
+  because Next streamed them into `<body>` for crawlers.
 - **All timestamps are UTC**; the pool is set to timezone `Z`. Display is IST (`Asia/Kolkata`),
   converted at the edge only.
 - **Degrade, never fail.** Any upstream outage results in older data with a visible staleness

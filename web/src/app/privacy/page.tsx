@@ -3,12 +3,17 @@ import { Database, ExternalLink, HardDrive, Mail, ShieldCheck } from 'lucide-rea
 
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Privacy Policy',
   description:
     'How Pahad Pulse handles device preferences, operational request data, support emails and third-party map services.',
   path: '/privacy',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Pahad Pulse privacy policy', 'Pahad Pulse app privacy'],
 });
 
@@ -129,6 +134,7 @@ const sections = [
 export default function PrivacyPage() {
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Privacy policy')} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">

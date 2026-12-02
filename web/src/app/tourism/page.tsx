@@ -18,17 +18,22 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { fetchTourismOverview } from '@/features/tourism/services';
 import { PilgrimArrivalsTable } from '@/features/tourism/components/pilgrim-arrivals-table';
 import { TourismMap } from '@/features/tourism/components/tourism-map';
 import type { PilgrimArrivals } from '@/features/tourism/pilgrim-schemas';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Char Dham Yatra & Uttarakhand Travel Guide',
   description:
     'Plan a Char Dham journey with official registration, routes, visitor history, safety guidance and trusted Uttarakhand destinations.',
   path: '/tourism',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Char Dham Yatra', 'Kedarnath route', 'Badrinath travel', 'Uttarakhand tourism'],
 });
 
@@ -78,6 +83,7 @@ export default async function TourismPage() {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Travel guide')} />
       <div className="min-h-full bg-[#f5f7f4] dark:bg-bg-light">
         {guide && hero ? (
           <>

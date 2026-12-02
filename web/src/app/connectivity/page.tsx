@@ -1,14 +1,27 @@
 import React from 'react';
 import { Clock3, ExternalLink, Wifi } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo';
+import {
+  JsonLd,
+  QuickAnswers,
+  connectivityFaq,
+  datasetNode,
+  faqNodes,
+  pageNodes,
+  type SpeedSpread,
+} from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { SpeedTable, fetchStateNetwork } from '@/features/connectivity';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Uttarakhand Internet Speed by District',
   description:
     'Explore measured fixed and mobile internet speeds across Uttarakhand districts using aggregated Speedtest by Ookla open data.',
   path: '/connectivity',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: ['Uttarakhand internet speed', 'district broadband data', 'Ookla Uttarakhand'],
 });
 
@@ -37,8 +50,49 @@ export default async function ConnectivityPage() {
   const nameOf = (slug: string) =>
     data?.districts.find((district) => district.slug === slug)?.name.en ?? slug;
 
+  const spread: SpeedSpread[] = (data?.spread ?? []).map((entry) => ({
+    kind: entry.kind,
+    fastest: { name: nameOf(entry.fastest.slug), downloadMbps: entry.fastest.downloadMbps },
+    slowest: { name: nameOf(entry.slowest.slug), downloadMbps: entry.slowest.downloadMbps },
+    stateAverageMbps: entry.stateAverageMbps,
+  }));
+  const quarterStart = data?.quarterStart ?? null;
+  const faq =
+    quarterStart === null
+      ? []
+      : connectivityFaq(
+          quarterStart,
+          spread,
+          source === null ? null : { label: source.department.en, url: source.url }
+        );
+  const structuredData = [
+    ...pageNodes(SEO, 'Internet speed'),
+    ...faqNodes(SEO.path, faq),
+    ...(data === null || quarterStart === null
+      ? []
+      : [
+          datasetNode({
+            path: SEO.path,
+            name: 'Internet speed by district in Uttarakhand (fixed broadband and mobile)',
+            description:
+              'Average download and upload speed and latency for fixed broadband and mobile internet in each district of Uttarakhand, India, aggregated from Speedtest by Ookla open data for one quarter and cut against district boundaries.',
+            values: [
+              { name: 'Download speed', unitText: 'Mbps' },
+              { name: 'Upload speed', unitText: 'Mbps' },
+              { name: 'Latency', unitText: 'ms' },
+              { name: 'Speed tests', unitText: 'count' },
+            ],
+            basedOn: [source?.url ?? null],
+            temporalCoverage: `${quarterStart}/${source?.vintage ?? quarterStart}`,
+            license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+            keywords: ['Uttarakhand internet speed', 'broadband', 'mobile data', 'Ookla'],
+          }),
+        ]),
+  ];
+
   return (
     <DashboardLayout>
+      <JsonLd nodes={structuredData} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-6 lg:px-8">
@@ -118,6 +172,8 @@ export default async function ConnectivityPage() {
                 </h2>
                 <SpeedTable data={data} kind="mobile" />
               </section>
+
+              <QuickAnswers id="connectivity-answers" title="Quick answers" entries={faq} />
 
               <div className="rounded-lg border border-border bg-muted/40 p-4">
                 <h2 className="text-sm font-semibold text-text-light">How to read this</h2>

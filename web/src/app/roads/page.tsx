@@ -10,6 +10,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { fetchDistrictFeatures } from '@/features/map';
 import { fetchRoadClosures, fetchRoadNetwork } from '@/features/roads/services';
@@ -18,11 +19,15 @@ import { HighwayExplorer } from '@/features/roads/components/highway-explorer';
 import { RoadClosuresPanel } from '@/features/roads/components/road-closures-panel';
 import type { RoadClosuresReport } from '@/features/roads/schemas';
 
-export const metadata = buildPageMetadata({
+const SEO = {
   title: 'Uttarakhand Road Status: Closures & Highways',
   description:
     'Road closures reported to PWD Uttarakhand, roads reopened in the last day, and the National and State Highway network on a terrain map — with every source named.',
   path: '/roads',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     'Uttarakhand road closures',
     'Uttarakhand road status today',
@@ -126,6 +131,7 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Road status')} />
       <div className="min-h-full">
         {/* Photo-led header with a glass caption, matching the homepage signal cards. */}
         {/* Text beside the photo rather than over it: the photo is shown whole, at its own 3:2

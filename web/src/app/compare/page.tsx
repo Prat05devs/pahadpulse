@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, GitCompare } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo';
+import { JsonLd, pageNodes } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { apiClient } from '@/lib/api';
 import { z } from 'zod';
@@ -12,11 +13,15 @@ import { BusinessComparisonScreen } from '@/features/business/components/busines
 import { QueryProvider } from '@/components/providers/query-provider';
 import { BusinessSchemeDirectory } from '@/features/business/components/business-scheme-directory';
 
-export const metadata = buildPageMetadata({
-  title: 'Compare Uttarakhand Districts & Business Potential',
+const SEO = {
+  title: 'Compare Uttarakhand Districts Side by Side',
   description:
     'Compare Uttarakhand districts across 60+ public indicators and explore scenario-based business potential with Pahad Pulse’s transparent decision engine.',
   path: '/compare',
+} as const;
+
+export const metadata = buildPageMetadata({
+  ...SEO,
   keywords: [
     'compare Uttarakhand districts',
     'Uttarakhand business opportunities',
@@ -66,6 +71,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
 
   return (
     <DashboardLayout>
+      <JsonLd nodes={pageNodes(SEO, 'Compare districts')} />
       <div className="min-h-full">
         <header className="border-b border-border bg-surface">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
