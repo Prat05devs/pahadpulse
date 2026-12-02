@@ -145,9 +145,13 @@ export function ordinal(rank: number): string {
   return `${rank}${suffix}`;
 }
 
-/** "the largest" for rank 1, "the 4th largest" otherwise. */
-function position(rank: number, word: string): string {
-  return rank === 1 ? `the ${word}` : `the ${ordinal(rank)} ${word}`;
+const OPPOSITE = { largest: 'smallest', highest: 'lowest' } as const;
+
+/** "the largest" for first, "the smallest" for last, "the 4th largest" in between. */
+function position(rank: number, total: number, word: keyof typeof OPPOSITE): string {
+  if (rank === 1) return `the ${word}`;
+  if (rank === total) return `the ${OPPOSITE[word]}`;
+  return `the ${ordinal(rank)} ${word}`;
 }
 
 function listEn(names: string[]): string {
@@ -477,7 +481,7 @@ export function districtFaq(facts: DistrictFacts): FaqEntry[] {
       : '';
     entries.push({
       question: `What is the population of ${name.en} district?`,
-      answer: `${formatCount(population.value)} people (${inLakh(population.value)}) at Census ${yearOf(population.vintage)}, ${position(population.rank, 'largest')} ${of}.${women}`,
+      answer: `${formatCount(population.value)} people (${inLakh(population.value)}) at Census ${yearOf(population.vintage)}, ${position(population.rank, facts.districtCount, 'largest')} ${of}.${women}`,
       ...sourceOf(population),
     });
     hindi.push({
@@ -493,7 +497,7 @@ export function districtFaq(facts: DistrictFacts): FaqEntry[] {
     const hq = facts.headquarters ? `, and its headquarters is ${facts.headquarters.en}` : '';
     const tehsils =
       facts.tehsils.length > 0
-        ? ` It has ${facts.tehsils.length} tehsils: ${listEn(facts.tehsils)}.`
+        ? ` It has ${facts.tehsils.length} tehsils: ${listEn(facts.tehsils.map((tehsil) => tehsil.replace(/\*+$/, '')))}.`
         : '';
     entries.push({
       question: `Where is ${name.en} district?`,
@@ -512,7 +516,7 @@ export function districtFaq(facts: DistrictFacts): FaqEntry[] {
   if (literacy) {
     entries.push({
       question: `What is the literacy rate of ${name.en} district?`,
-      answer: `${formatDecimal(literacy.value, 2)}% at Census ${yearOf(literacy.vintage)}, ${position(literacy.rank, 'highest')} ${of}.`,
+      answer: `${formatDecimal(literacy.value, 2)}% at Census ${yearOf(literacy.vintage)}, ${position(literacy.rank, facts.districtCount, 'highest')} ${of}.`,
       ...sourceOf(literacy),
     });
   }
@@ -520,7 +524,7 @@ export function districtFaq(facts: DistrictFacts): FaqEntry[] {
   if (income) {
     entries.push({
       question: `What is the per capita income of ${name.en} district?`,
-      answer: `₹${formatCount(income.value)} in ${fiscalYear(income.vintage)} at current prices, ${position(income.rank, 'highest')} ${of}.`,
+      answer: `₹${formatCount(income.value)} in ${fiscalYear(income.vintage)} at current prices, ${position(income.rank, facts.districtCount, 'highest')} ${of}.`,
       ...sourceOf(income),
     });
   }

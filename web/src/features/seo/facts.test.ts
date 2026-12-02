@@ -181,6 +181,23 @@ describe('districtFaq', () => {
     );
   });
 
+  it('calls the last of 13 the smallest or lowest, not the 13th', () => {
+    const last = districtFaq({
+      ...facts,
+      tehsils: ['Jakholi*', 'Ukhimath'],
+      population: ranked(242285, '2011-03-01', 13),
+      perCapitaIncome: ranked(93160, '2022-03-31', 13, DES),
+    });
+
+    expect(answerTo(last, 'What is the population')).toContain(
+      "the smallest of Uttarakhand's 13 districts"
+    );
+    expect(answerTo(last, 'What is the per capita income')).toContain(
+      "the lowest of Uttarakhand's 13 districts"
+    );
+    expect(answerTo(last, 'Where is')).toContain('2 tehsils: Jakholi and Ukhimath.');
+  });
+
   it('says where it is, with headquarters and tehsils, in English and Hindi', () => {
     expect(answerTo(entries, 'Where is Chamoli district?')).toBe(
       'Chamoli is in the Garhwal division of Uttarakhand, and its headquarters is Gopeshwar. It has 2 tehsils: Chamoli and Joshimath.'
