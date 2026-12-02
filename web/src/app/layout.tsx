@@ -102,6 +102,13 @@ export const metadata: Metadata = {
     apple: '/logo.png',
   },
   manifest: '/manifest.webmanifest',
+  /*
+   * Search Console ownership of https://www.pahadpulse.live/. Google re-checks the tag
+   * periodically, so removing it unverifies the property. The token is public by design.
+   */
+  verification: {
+    google: 'cZNg4NUlu4POqnBQ_AyKZlpRF75QZUbS7o_Eu7QlNUk',
+  },
 };
 
 const structuredData = {
