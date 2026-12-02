@@ -118,9 +118,9 @@ shared validation and database errors.
 
 ## 6. UI
 
-| Surface | Route         | Rendering        | Notes                                                                      |
-| ------- | ------------- | ---------------- | -------------------------------------------------------------------------- |
-| Web     | `/governance` | Server Component | budget, evidence queue, warnings, map and full accessible allocation table |
+| Surface | Route                       | Rendering                 | Notes                                                                                 |
+| ------- | --------------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
+| Web     | `/governance`               | Server Component          | budget, evidence queue, warnings, map and full accessible allocation table            |
 | Web     | `/budget`, `/budget/<year>` | Server Component, ISR 1 h | one year's budget: totals, history, every demand, sourced quick answers, official PDF |
 
 `/governance` is `noindex`; the `/budget` pages are what search engines index (see the

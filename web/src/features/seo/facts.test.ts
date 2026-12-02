@@ -308,6 +308,7 @@ describe('budgetFaq', () => {
       departments: [],
     });
 
+    expect(summaryOnly[0]?.answer).toMatch(/^₹39,957.79 crore in total expenditure/);
     expect(summaryOnly.map((entry) => entry.question)).toEqual([
       'What is the budget of Uttarakhand for 2017-18?',
       'उत्तराखंड का बजट 2017-18 कितना है?',

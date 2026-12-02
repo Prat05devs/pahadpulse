@@ -600,9 +600,14 @@ export function croreFromThousands(thousands: number): string {
   return `₹${formatDecimal(thousands / 10_000, 2)} crore`;
 }
 
-/** 1117032100 thousand → "₹1.12 lakh crore", the way budget headlines state it. */
-function lakhCroreFromThousands(thousands: number): string {
-  return `₹${formatDecimal(thousands / 1_000_000_000, 2)} lakh crore`;
+/**
+ * 1117032100 thousand → " (about ₹1.12 lakh crore)", the way budget headlines state it.
+ * Empty below one lakh crore, where "₹0.40 lakh crore" would read worse than the crore figure.
+ */
+function aboutLakhCrore(thousands: number, lang: 'en' | 'hi' = 'en'): string {
+  if (thousands < 1_000_000_000) return '';
+  const amount = formatDecimal(thousands / 1_000_000_000, 2);
+  return lang === 'hi' ? ` (लगभग ₹${amount} लाख करोड़)` : ` (about ₹${amount} lakh crore)`;
 }
 
 export interface BudgetFacts {
@@ -626,7 +631,7 @@ export function budgetFaq(facts: BudgetFacts): FaqEntry[] {
   const entries: FaqEntry[] = [
     {
       question: `What is the budget of Uttarakhand for ${fy}?`,
-      answer: `${croreFromThousands(facts.totalExpenditure)} (about ${lakhCroreFromThousands(facts.totalExpenditure)}) in total expenditure, as estimated in the ${fy} budget: ${croreFromThousands(facts.revenueExpenditure)} on the revenue account and ${croreFromThousands(facts.capitalExpenditure)} on the capital account. Total receipts are estimated at ${croreFromThousands(facts.totalReceipts)}.`,
+      answer: `${croreFromThousands(facts.totalExpenditure)}${aboutLakhCrore(facts.totalExpenditure)} in total expenditure, as estimated in the ${fy} budget: ${croreFromThousands(facts.revenueExpenditure)} on the revenue account and ${croreFromThousands(facts.capitalExpenditure)} on the capital account. Total receipts are estimated at ${croreFromThousands(facts.totalReceipts)}.`,
       ...withSource,
     },
   ];
@@ -677,7 +682,7 @@ export function budgetFaq(facts: BudgetFacts): FaqEntry[] {
 
   entries.push({
     question: `उत्तराखंड का बजट ${fy} कितना है?`,
-    answer: `${fy} के बजट अनुमान में कुल व्यय ₹${formatDecimal(facts.totalExpenditure / 10_000, 2)} करोड़ (लगभग ₹${formatDecimal(facts.totalExpenditure / 1_000_000_000, 2)} लाख करोड़) है: राजस्व खाते पर ₹${formatDecimal(facts.revenueExpenditure / 10_000, 2)} करोड़ और पूंजी खाते पर ₹${formatDecimal(facts.capitalExpenditure / 10_000, 2)} करोड़।`,
+    answer: `${fy} के बजट अनुमान में कुल व्यय ₹${formatDecimal(facts.totalExpenditure / 10_000, 2)} करोड़${aboutLakhCrore(facts.totalExpenditure, 'hi')} है: राजस्व खाते पर ₹${formatDecimal(facts.revenueExpenditure / 10_000, 2)} करोड़ और पूंजी खाते पर ₹${formatDecimal(facts.capitalExpenditure / 10_000, 2)} करोड़।`,
     lang: 'hi',
     ...withSource,
   });
