@@ -16,6 +16,9 @@ const SECURITY_HEADERS = [
 ];
 
 const config: NextConfig = {
+  // A self-contained server (`.next/standalone/server.js`) for the droplet's Docker image:
+  // only the files it imports are copied, so the image carries no build tooling.
+  output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

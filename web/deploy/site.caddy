@@ -1,0 +1,18 @@
+# The website on the shared Caddy proxy. Install or update it with:
+#   server add-site www.pahadpulse.live /opt/apps/pahadpulse/web/deploy/site.caddy
+# HTTPS certificates for both names are issued on the first visit once DNS points here.
+
+# One address for the site: SITE_URL, the sitemap and canonical links all use www.
+pahadpulse.live {
+	redir https://www.pahadpulse.live{uri} permanent
+}
+
+www.pahadpulse.live {
+	log
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy pahadpulse-web:3000
+}

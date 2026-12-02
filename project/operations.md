@@ -29,31 +29,58 @@ fix this section.
 
 ## Deploy
 
-### API and database on the DigitalOcean droplet, website on Hostinger
+### API, database and website on the DigitalOcean droplet
 
-The API and its PostgreSQL database run on the shared DigitalOcean droplet (`139.59.72.220`,
-Bangalore) alongside the other apps' APIs, using the droplet's `server` command. Unlike the
-other apps, Pahad Pulse has its **own** database container: the shared PostgreSQL has no
-PostGIS, and adding it would restart the database every other app depends on. The website
-runs on Hostinger as a Node.js web app (Next.js preset, root `web`, auto-deployed from `main`; moved
-from Vercel 2026-10-29) and calls `https://api.pahadpulse.live/api`; the mobile apps call the same URL.
+Everything runs on the shared DigitalOcean droplet `143.110.247.102` (Bangalore, 2 GB),
+alongside the other apps, using the droplet's `server` command. That droplet replaced
+`139.59.72.220`, which was deleted in early November 2026; the API was rebuilt on
+2026-11-09 with an empty database. Unlike the other apps, Pahad Pulse has its **own** database
+container: the shared PostgreSQL has no PostGIS, and adding it would restart the database
+every other app depends on.
+
+The website moved from Hostinger to the droplet in December 2026. It is served at
+`https://www.pahadpulse.live` (the bare domain redirects there) and calls
+`https://api.pahadpulse.live/api`; the mobile apps call the same URL.
 
 | Piece | Where |
 |---|---|
 | API | `/opt/apps/pahadpulse/backend`, Compose project `pahadpulse`, file [`backend/compose.production.yaml`](../backend/compose.production.yaml) |
-| Proxy | Shared Caddy: `api.pahadpulse.live` → `pahadpulse-api:3000`, HTTPS certificate issued automatically |
+| Website | `/opt/apps/pahadpulse/web`, Compose project `pahadpulse-web`, files [`web/compose.production.yaml`](../web/compose.production.yaml) and [`web/Dockerfile`](../web/Dockerfile); capped at 384 MB and one CPU |
+| Proxy | Shared Caddy: `api.pahadpulse.live` → `pahadpulse-api:3000`; `www.pahadpulse.live` → `pahadpulse-web:3000` and `pahadpulse.live` → redirect, from [`web/deploy/site.caddy`](../web/deploy/site.caddy). HTTPS certificates are issued automatically |
 | Database | This project's own `db` container (`postgis/postgis:17-3.5-alpine`), data in the `pahadpulse_db_data` volume, on the internal `db` network only |
-| Secrets | `/opt/apps/pahadpulse/backend/.env` (mode 600) and the password manager; never in git |
+| Secrets | `/opt/apps/pahadpulse/backend/.env` (mode 600) and the password manager; never in git. The website has none: `web/.env` holds only the Compose file and project name |
 | Backups | The project's `backup` service ([`backend/deploy/backup.sh`](../backend/deploy/backup.sh)): every 24 h and before every `server deploy`, in `/opt/backups/postgres/pahadpulse/`, kept 14 days |
-| DNS | Hostinger DNS (nameservers `dns-parking.com`): `A api → 139.59.72.220` |
+| DNS | Domain registered at GoDaddy. Records: `A @`, `A www` and `A api` → `143.110.247.102` |
 
 The database is reachable only on the project's internal `db` network, so `DB_SSL=false`
 is correct here and nothing from outside can connect to it.
 
-**Release:** push to `main`, then `ssh deploy@139.59.72.220` and
-`server deploy /opt/apps/pahadpulse/backend`. It pulls, backs up every database, rebuilds,
-runs migrations on start and waits until `/ready` passes. Logs:
-`cd /opt/apps/pahadpulse/backend && docker compose logs -f --tail 100 api`.
+**DNS outage, 2026-12-02.** The domain's nameservers still named Hostinger
+(`dns-parking.com`) after the website left Hostinger, and Hostinger no longer held a zone for
+it, so every name under `pahadpulse.live` stopped resolving: the website, the API and every
+installed app went dark while the droplet was healthy. If the site and the apps are down
+together, run `dig +short api.pahadpulse.live` first. If it prints nothing, the problem is
+DNS, not the server.
+
+**Release:** push to `main`, then `ssh deploy@143.110.247.102` and
+`server deploy /opt/apps/pahadpulse/backend` (API) or `server deploy /opt/apps/pahadpulse/web`
+(website). Each pulls, backs up every database, rebuilds and waits until healthy; the API also
+runs migrations on start and waits for `/ready`. The website's build needs about 900 MB and
+uses swap on the 2 GB droplet, so deploy it at a quiet hour. Logs:
+`cd /opt/apps/pahadpulse/backend && docker compose logs -f --tail 100 api`, or `web` for the website.
+
+**Website, first install** (as `deploy`):
+
+```sh
+cd /opt/apps/pahadpulse/web
+printf 'COMPOSE_FILE=compose.production.yaml\nCOMPOSE_PROJECT_NAME=pahadpulse-web\n' > .env
+server deploy .
+server add-site www.pahadpulse.live /opt/apps/pahadpulse/web/deploy/site.caddy
+```
+
+**After rebuilding the database**, run the two reference imports in "Weekly manual step"
+below. Without them the map has no district outlines and the road network is empty; nothing
+else fills those tables.
 
 #### One-time move from Hostinger and Supabase (2026-10)
 
@@ -235,7 +262,7 @@ the migration and ingestion CLIs require `tsx`, and TypeScript does not copy SQL
 
 **IMD whitelisting.** IMD's CAP feed answers only whitelisted addresses, which is why
 `imd-cap-alerts` has been expired since 17 Sep 2026. The droplet has a fixed address,
-`139.59.72.220`; that is the one to submit.
+`143.110.247.102` (since 2026-11-09); that is the one to submit.
 
 The generic rollout and monitoring placeholders below remain to be filled when production
 is provisioned.
