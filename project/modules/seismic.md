@@ -79,6 +79,7 @@ publishes the fact that the ground moved.
 |---|---|---|
 | 027 | `027-create-seismic-and-air-metrics.sql` | `seismic_events`, plus air-quality metrics for hydromet |
 | 028 | `028-seed-air-and-seismic-sources.sql` | the `usgs-earthquakes` registry row |
+| 072 | `072-usgs-cadence-hourly.sql` | cadence `realtime` → `hourly`, matching the hourly poll, so a healthy feed is no longer labelled expired between runs |
 
 ## 5. API
 

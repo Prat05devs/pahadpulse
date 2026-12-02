@@ -152,6 +152,14 @@ export async function fetchStateOverview(): Promise<StateOverview> {
       'state_administrative_villages',
       'Unique village codes in the current LGD directory; map-boundary coverage is separate.'
     ),
+    perCapitaIncome: figure(
+      'state_per_capita_income',
+      'Per-capita NSDP at current prices; the latest year is an advance estimate.'
+    ),
+    schools: figure(
+      'state_schools_count',
+      'All schools in UDISE+, every management; the report gives no district split.'
+    ),
   };
 }
 

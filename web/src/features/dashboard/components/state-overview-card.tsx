@@ -3,9 +3,11 @@
 import React from 'react';
 import {
   BookOpen,
+  IndianRupee,
   MapPinned,
   Mountain,
   Trees,
+  School,
   Users,
   Warehouse,
   type LucideIcon,
@@ -34,6 +36,18 @@ function vintageYear(figure: StateFigure): string | null {
   if (figure.vintage === null) return null;
   const year = figure.vintage.slice(0, 4);
   return /^\d{4}$/.test(year) ? year : null;
+}
+
+/**
+ * The span ("2025-26") for a figure that describes a financial or school year, where a bare
+ * calendar year would be off by one. A financial year's vintage is its closing 31 March, so
+ * its span starts the year before; a UDISE+ school year's is 30 September, its opening year.
+ */
+function yearSpan(figure: StateFigure, firstYearOffset: -1 | 0): string | null {
+  const year = vintageYear(figure);
+  if (year === null) return null;
+  const first = Number(year) + firstYearOffset;
+  return `${first}-${String(first + 1).slice(2)}`;
 }
 
 /**
@@ -109,6 +123,26 @@ export function StateOverviewCard({ data, loading }: StateOverviewCardProps) {
       sourceUrl: data.villages.sourceUrl,
       note: data.villages.note,
     },
+    {
+      label: 'Per-capita income',
+      value: format(data.perCapitaIncome, (value) => `₹${value.toLocaleString('en-IN')}`),
+      unit: '',
+      icon: IndianRupee,
+      year: yearSpan(data.perCapitaIncome, -1),
+      source: data.perCapitaIncome.sourceLabel,
+      sourceUrl: data.perCapitaIncome.sourceUrl,
+      note: data.perCapitaIncome.note,
+    },
+    {
+      label: 'Schools (UDISE+)',
+      value: format(data.schools, (value) => value.toLocaleString('en-IN')),
+      unit: '',
+      icon: School,
+      year: yearSpan(data.schools, 0),
+      source: data.schools.sourceLabel,
+      sourceUrl: data.schools.sourceUrl,
+      note: data.schools.note,
+    },
   ];
 
   return (
@@ -133,8 +167,8 @@ export function StateOverviewCard({ data, loading }: StateOverviewCardProps) {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
+        <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="h-32 animate-pulse bg-surface p-5">
               <div className="h-9 w-9 rounded-lg bg-muted" />
               <div className="mt-4 h-5 w-1/2 rounded bg-muted" />
@@ -142,7 +176,7 @@ export function StateOverviewCard({ data, loading }: StateOverviewCardProps) {
           ))}
         </div>
       ) : (
-        <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
           {items.map((item, index) => {
             const Icon = item.icon;
             return (

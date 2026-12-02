@@ -88,6 +88,8 @@ export const StateOverviewSchema = z.object({
   districts: StateFigureSchema,
   forestCoverage: StateFigureSchema,
   villages: StateFigureSchema,
+  perCapitaIncome: StateFigureSchema,
+  schools: StateFigureSchema,
 });
 
 export type StateOverview = z.infer<typeof StateOverviewSchema>;

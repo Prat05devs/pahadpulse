@@ -10,6 +10,8 @@ function figure(value: number | null, vintage: string | null, source: string | n
 
 const census = 'Office of the Registrar General & Census Commissioner, India';
 const fsi = 'Forest Survey of India, Ministry of Environment, Forest and Climate Change';
+const des = 'Directorate of Economics & Statistics, Government of Uttarakhand';
+const udise = 'Department of School Education & Literacy, Ministry of Education';
 
 const overview: StateOverview = {
   population: figure(10086292, '2011-03-01', census),
@@ -18,6 +20,8 @@ const overview: StateOverview = {
   districts: figure(13, null, 'Pahad Pulse geography module'),
   forestCoverage: figure(45.44, '2019-01-01', fsi),
   villages: figure(16793, '2011-03-01', census),
+  perCapitaIncome: figure(273921, '2026-03-31', des),
+  schools: figure(22452, '2024-09-30', udise),
 };
 
 describe('StateOverviewCard', () => {
@@ -29,6 +33,8 @@ describe('StateOverviewCard', () => {
     expect(screen.getByText('78.82')).toBeInTheDocument();
     expect(screen.getByText('45.44')).toBeInTheDocument();
     expect(screen.getByText('16,793')).toBeInTheDocument();
+    expect(screen.getByText('₹2,73,921')).toBeInTheDocument();
+    expect(screen.getByText('22,452')).toBeInTheDocument();
   });
 
   /**
@@ -50,6 +56,18 @@ describe('StateOverviewCard', () => {
     // side by side, they imply a currency neither claims.
     expect(screen.getAllByText('2011').length).toBeGreaterThan(0);
     expect(screen.getByText('2019')).toBeInTheDocument();
+  });
+
+  /**
+   * A financial year's vintage is its closing 31 March, so a bare "2026" under 2025-26 income
+   * would claim a year that has not ended; a school year's is its opening 30 September.
+   */
+  it('captions financial-year and school-year figures with their span', () => {
+    render(<StateOverviewCard data={overview} />);
+
+    expect(screen.getByText('2025-26')).toBeInTheDocument();
+    expect(screen.getByText('2024-25')).toBeInTheDocument();
+    expect(screen.queryByText('2026')).not.toBeInTheDocument();
   });
 
   it('renders a dash for a figure with no published source, never a zero', () => {
@@ -85,11 +103,13 @@ describe('StateOverviewCard', () => {
       districts: figure(null, null, null),
       forestCoverage: figure(null, null, null),
       villages: figure(null, null, null),
+      perCapitaIncome: figure(null, null, null),
+      schools: figure(null, null, null),
     };
 
     render(<StateOverviewCard data={empty} />);
 
-    expect(screen.getAllByText('—')).toHaveLength(6);
+    expect(screen.getAllByText('—')).toHaveLength(8);
     // The badge falls back to the bare word when there is no count to show, so "Districts"
     // appears both there and as the tile's own label.
     expect(screen.getAllByText('Districts').length).toBeGreaterThan(0);

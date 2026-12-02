@@ -126,7 +126,7 @@ export default async function HomePage() {
 
               {/* Everything below scrolls under the map. The floating cards are a summary,
                   not a replacement: the full figures with their sources stay here, because
-                  a card with room for three numbers cannot carry provenance for six. */}
+                  a card with room for three numbers cannot carry provenance for eight. */}
               <div className="mx-auto max-w-7xl space-y-10 px-4 pb-6 pt-8 sm:px-6 md:space-y-12 lg:px-8">
                 <LiveCounters data={counters} />
 

@@ -123,6 +123,7 @@ The second index covers the filter and the vintage ordering together, per
 | 024 | `024-add-indicator-categories.sql`       | adds `geography` and `environment` categories     |
 | 025 | `025-seed-state-indicator-catalogue.sql` | five state-scoped keys                            |
 | 026 | `026-seed-state-indicator-values.sql`    | the state profile figures                         |
+| 071 | `071-refresh-state-figures-2026.sql`     | PLFS 2025 literacy, state income, UDISE+ schools  |
 
 ### State-scoped indicators
 
@@ -150,6 +151,27 @@ State indicators use their own keys (`state_population`, not `population`) becau
 `indicator_key` is unique and scope is a property of the indicator — one key cannot be both
 district- and state-scoped, and re-scoping the existing rows would break every district
 value referencing them.
+
+### 2026 refresh (migration 071)
+
+Checked against each publisher's own document on 2026-12-02, ahead of launch:
+
+| Key                       | Value                                        | Vintage(s)                            | Source                                       |
+| ------------------------- | -------------------------------------------- | ------------------------------------- | -------------------------------------------- |
+| `state_literacy_plfs`     | 84.6%                                        | 2025-12-31                            | `mospi-plfs-2025` (PLFS 2025, Table 7)       |
+| `state_per_capita_income` | ₹2,32,457 / ₹2,50,736 / ₹2,73,921            | FY 2023-24 RE, 2024-25 PE, 2025-26 AE | `uk-des-sdp-estimates` (DES, April 2026)     |
+| `state_schools_count`     | 22,452                                       | 2024-09-30 (school year 2024-25)      | `udise-plus-2024-25` (Table 3.1)             |
+
+- PLFS moved to a calendar-year survey in 2025, so it is a new source key, not a new vintage
+  of `mospi-plfs-2023-24`; the 2023-24 figure (83.8%) stays as history.
+- Income is per-capita NSDP at current prices, base 2011-12. It is state-scoped on purpose:
+  the district series (`per_capita_income`) stops at 2021-22, and a state figure must never
+  be read as one more district. Advance and provisional estimates are revised in later
+  releases; refresh this key when DES publishes the next advance estimates (usually spring).
+- UDISE+ publishes state totals only. The district `schools_count` (three districts,
+  2017-18) is left alone rather than mixed with a state total.
+- The web card captions financial-year and school-year figures with their span ("2025-26"),
+  since a bare vintage year would be off by one.
 
 ## 5. API
 
