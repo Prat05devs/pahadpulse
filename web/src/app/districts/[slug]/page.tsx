@@ -1,9 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Clock3 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
-import { apiClient } from '@/lib/api';
+import { ApiError, apiClient } from '@/lib/api';
 import { z } from 'zod';
 import { AreaSchema } from '@/features/dashboard/schemas';
 import { ActiveAlertsSchema } from '@/features/alerts/schemas';
@@ -15,11 +16,21 @@ import { TerrainMap, fetchAlertFeatures, fetchDistrictFeatures } from '@/feature
 import { formatIndicatorValue } from '@/features/indicators/format';
 import { ConnectivityPanel, DistrictNetworkSchema } from '@/features/connectivity';
 import { buildPageMetadata } from '@/lib/seo';
+import { districtNodes, toJsonLd } from '@/features/seo';
 
 const DistrictDetailSchema = z.object({
   district: AreaSchema,
   tehsils: z.array(AreaSchema.extend({ villages: z.array(z.string()) })),
 });
+
+/**
+ * True when the API says there is no such district: 404 for an unknown slug, 400 for one that
+ * is not even slug-shaped. Either way the page must answer 404, not a 200 error box that search
+ * engines would index as a real, empty district page.
+ */
+function isMissingDistrict(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 404 || err.status === 400);
+}
 
 interface DistrictDetailPageProps {
   params: Promise<{
@@ -28,17 +39,20 @@ interface DistrictDetailPageProps {
 }
 
 export async function generateMetadata({ params }: DistrictDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
   try {
-    const { slug } = await params;
-    const district = await apiClient.get(`/areas/districts/${slug}`, DistrictDetailSchema);
-    const name = district.district.name.en;
+    const { district } = await apiClient.get(`/areas/districts/${slug}`, DistrictDetailSchema);
+    const name = district.name.en;
+    const headquarters = district.headquarters ? ` Headquarters: ${district.headquarters.en}.` : '';
+    const hindiName = district.name.hi ? ` (${district.name.hi})` : '';
     return buildPageMetadata({
-      title: `${name} District Data, Weather & Alerts`,
-      description: `Explore ${name} district through Pahad Pulse: current weather, public alerts, connectivity, administrative details, and source-backed development indicators.`,
+      title: `${name} District: Weather, Alerts & Data`,
+      description: `${name}${hindiName} district, Uttarakhand: today's weather, active alerts, internet speed, population and other public figures, each linked to its source.${headquarters}`,
       path: `/districts/${slug}`,
-      keywords: [`${name} district`, `${name} weather`, `${name} Uttarakhand data`],
+      keywords: [`${name} district`, `${name} weather`, `${name} population`],
     });
-  } catch {
+  } catch (err) {
+    if (isMissingDistrict(err)) notFound();
     return buildPageMetadata({
       title: 'Uttarakhand District Intelligence',
       description:
@@ -116,6 +130,7 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
     districts = districtFeatures;
     mapAlerts = alertFeatures;
   } catch (err) {
+    if (isMissingDistrict(err)) notFound();
     error = err instanceof Error ? err.message : 'Failed to load district data';
   }
 
@@ -136,8 +151,20 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
   const tehsils = district.tehsils || [];
   const totalVillages = tehsils.reduce((sum, tehsil) => sum + tehsil.villages.length, 0);
 
+  const structuredData = toJsonLd(
+    districtNodes({
+      slug,
+      nameEn: districtData.name.en,
+      nameHi: districtData.name.hi,
+      headquarters: districtData.headquarters?.en ?? null,
+      centroid: districtData.centroid,
+      lgdCode: districtData.officialIds.lgd,
+    })
+  );
+
   return (
     <DashboardLayout>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
       <div className="min-h-screen bg-bg-light">
         {/* Header */}
         <div className="bg-bg-dark px-4 py-6 text-text-dark sm:px-6 md:py-8">
@@ -297,9 +324,7 @@ export default async function DistrictDetailPage({ params }: DistrictDetailPageP
                       <span>
                         <span className="font-semibold">{tehsil.name.en}</span>
                         {tehsil.name.hi ? (
-                          <span className="ml-2 text-sm text-text-light/50">
-                            {tehsil.name.hi}
-                          </span>
+                          <span className="ml-2 text-sm text-text-light/50">{tehsil.name.hi}</span>
                         ) : null}
                       </span>
                       <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-text-light/60">

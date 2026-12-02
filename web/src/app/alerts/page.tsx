@@ -8,7 +8,7 @@ import { fetchRecentSeismic } from '@/features/seismic/services';
 import { SeismicPanel } from '@/features/seismic/components/seismic-panel';
 
 export const metadata = buildPageMetadata({
-  title: 'Live Uttarakhand Weather & Disaster Alerts',
+  title: 'Uttarakhand Weather & Disaster Alerts Today',
   description:
     'See active weather, disaster, road, river, and seismic information across Uttarakhand on one source-aware public dashboard.',
   path: '/alerts',

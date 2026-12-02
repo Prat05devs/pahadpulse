@@ -22,9 +22,9 @@ import {
 } from '@/features/dashboard/services';
 
 export const metadata = buildPageMetadata({
-  title: 'Uttarakhand Public Data Intelligence Dashboard',
+  title: 'Uttarakhand Weather, Roads & District Data',
   description:
-    'Explore Uttarakhand’s trusted public data in one place—live alerts, district conditions, infrastructure, tourism, connectivity, and decision intelligence.',
+    'Uttarakhand weather alerts, road status, travel checks and facts for all 13 districts in one place, built on publicly available data with every figure linked to its source.',
   path: '/',
   keywords: [
     'Uttarakhand live dashboard',

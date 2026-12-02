@@ -12,7 +12,7 @@ import {
 } from '@/features/air-quality/components/air-quality-panel';
 
 export const metadata = buildPageMetadata({
-  title: 'Uttarakhand Weather & District Air Quality',
+  title: 'Uttarakhand Weather Today & AQI by District',
   description:
     'Track current weather and air quality across every Uttarakhand district, with transparent sources and timestamps behind each available reading.',
   path: '/hydromet',

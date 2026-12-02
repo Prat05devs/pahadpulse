@@ -64,7 +64,6 @@ export const metadata: Metadata = {
   publisher: 'Pahad Pulse',
   category: 'public data intelligence',
   referrer: 'origin-when-cross-origin',
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_IN',

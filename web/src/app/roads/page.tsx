@@ -19,7 +19,7 @@ import { RoadClosuresPanel } from '@/features/roads/components/road-closures-pan
 import type { RoadClosuresReport } from '@/features/roads/schemas';
 
 export const metadata = buildPageMetadata({
-  title: 'Uttarakhand Road Closures & Highways',
+  title: 'Uttarakhand Road Status: Closures & Highways',
   description:
     'Road closures reported to PWD Uttarakhand, roads reopened in the last day, and the National and State Highway network on a terrain map — with every source named.',
   path: '/roads',

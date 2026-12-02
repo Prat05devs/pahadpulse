@@ -57,7 +57,8 @@ describe('production SEO', () => {
     expect(urls).toContain(`${SITE_URL}/districts/almora`);
     expect(urls).toContain(`${SITE_URL}/districts/pauri-garhwal`);
     expect(urls).toContain(`${SITE_URL}/districts/tehri-garhwal`);
-    expect(urls).toHaveLength(25);
+    expect(urls).toContain(`${SITE_URL}/sources`);
+    expect(urls).toHaveLength(26);
     expect(urls.some((url) => url.endsWith('/migration'))).toBe(false);
     expect(urls.some((url) => url.endsWith('/governance'))).toBe(false);
     expect(urls.some((url) => url.endsWith('/offline'))).toBe(false);

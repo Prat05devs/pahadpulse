@@ -24,6 +24,12 @@ const config: NextConfig = {
   // was the site's ceiling (~45 pages/s), and Caddy then passes gzip through even to clients
   // asking for zstd. Next's own docs advise this behind a compressing proxy.
   compress: false,
+  // Put <title>, description and canonical in <head> for every client. By default Next 15
+  // streams them into <body> on dynamic pages for anything not on its short bot list, which
+  // includes Googlebot's rendering pass and the AI crawlers (GPTBot, ClaudeBot,
+  // PerplexityBot): they read the page without its title. Next's docs give `/.*/` as the way
+  // to turn streaming metadata off.
+  htmlLimitedBots: /.*/,
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

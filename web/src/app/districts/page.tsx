@@ -11,9 +11,9 @@ import {
 } from '@/features/districts/components/district-carousel';
 
 export const metadata = buildPageMetadata({
-  title: 'All 13 Uttarakhand Districts: Data & Live Conditions',
+  title: 'Uttarakhand District List: All 13 Districts',
   description:
-    'Explore all 13 Uttarakhand districts with current conditions, bilingual names, administrative figures, and direct access to district intelligence dashboards.',
+    'Uttarakhand has 13 districts: 7 in the Garhwal division and 6 in Kumaon. Open any district for its weather, alerts, population and other public data.',
   path: '/districts',
   keywords: [
     '13 districts of Uttarakhand',

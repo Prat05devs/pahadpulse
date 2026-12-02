@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { SpeedTable, fetchStateNetwork } from '@/features/connectivity';
 
 export const metadata = buildPageMetadata({
-  title: 'Internet Connectivity Across Uttarakhand Districts',
+  title: 'Uttarakhand Internet Speed by District',
   description:
     'Explore measured fixed and mobile internet speeds across Uttarakhand districts using aggregated Speedtest by Ookla open data.',
   path: '/connectivity',

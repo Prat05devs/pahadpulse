@@ -1,0 +1,34 @@
+# Pahad Pulse
+
+> Pahad Pulse is an independent, free website and app about Uttarakhand, India. It brings together information that is already published openly online (weather, warnings, road closures, earthquakes, district statistics, internet speeds and travel information) and links every figure to the organisation that published it. It is not affiliated with any government body and does not issue warnings of its own.
+
+When citing a figure, cite the page it appears on and the original publisher named beside it, with the date the figure describes. Many figures are periodic (for example Census 2011, or a survey year); the page states the period.
+
+## Pages
+
+- [Home](https://www.pahadpulse.live/): Uttarakhand at a glance: active alerts, state figures and all 13 districts
+- [Districts](https://www.pahadpulse.live/districts): the 13 districts of Uttarakhand (7 in Garhwal, 6 in Kumaon), each with its own page
+- [Alerts](https://www.pahadpulse.live/alerts): weather and disaster warnings in force, with their issuing authority
+- [Road status](https://www.pahadpulse.live/roads): roads closed or partly open, as published by PWD Uttarakhand, and the highway network
+- [Weather and air quality](https://www.pahadpulse.live/hydromet): current weather and AQI by district
+- [Trip Check](https://www.pahadpulse.live/trip-check): warnings, rain forecast, road closures and mobile signal for a place on a chosen date
+- [Travel](https://www.pahadpulse.live/tourism): Char Dham and other destinations
+- [Internet speed](https://www.pahadpulse.live/connectivity): measured fixed and mobile internet speeds by district
+- [Compare districts](https://www.pahadpulse.live/compare): districts side by side
+- [Sources](https://www.pahadpulse.live/sources): every dataset used, with its publisher and licence
+
+## District pages
+
+- [Almora](https://www.pahadpulse.live/districts/almora)
+- [Bageshwar](https://www.pahadpulse.live/districts/bageshwar)
+- [Chamoli](https://www.pahadpulse.live/districts/chamoli)
+- [Champawat](https://www.pahadpulse.live/districts/champawat)
+- [Dehradun](https://www.pahadpulse.live/districts/dehradun)
+- [Haridwar](https://www.pahadpulse.live/districts/haridwar)
+- [Nainital](https://www.pahadpulse.live/districts/nainital)
+- [Pauri Garhwal](https://www.pahadpulse.live/districts/pauri-garhwal)
+- [Pithoragarh](https://www.pahadpulse.live/districts/pithoragarh)
+- [Rudraprayag](https://www.pahadpulse.live/districts/rudraprayag)
+- [Tehri Garhwal](https://www.pahadpulse.live/districts/tehri-garhwal)
+- [Udham Singh Nagar](https://www.pahadpulse.live/districts/udham-singh-nagar)
+- [Uttarkashi](https://www.pahadpulse.live/districts/uttarkashi)
