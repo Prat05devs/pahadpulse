@@ -260,6 +260,15 @@ because it is how a stopped scheduler gets noticed.
 The production image deliberately retains devDependencies, scripts, and SQL source files:
 the migration and ingestion CLIs require `tsx`, and TypeScript does not copy SQL assets.
 
+**Capacity (measured 2026-12-02, from inside the droplet, keep-alive, HTTPS through Caddy).**
+The website serves ~100 pages/s (home and district pages, 50–200 concurrent, median ~0.4 s,
+no errors); the API ~330 cached responses/s at 100 concurrent. The 2-vCPU droplet is the
+limit, not the code. Two settings this depends on: Next's own compression is off
+(`compress: false`) so Caddy compresses on every core, and the API's rate limit (3,000 per
+15 minutes per client address) skips callers on the host itself, because all of the
+website's server-side calls arrive from one Docker gateway address. For an expected spike,
+resize the droplet (CPU and RAM only, so it can be resized back) the day before.
+
 **IMD whitelisting.** IMD's CAP feed answers only whitelisted addresses, which is why
 `imd-cap-alerts` has been expired since 17 Sep 2026. The droplet has a fixed address,
 `143.110.247.102` (since 2026-11-09); that is the one to submit.
