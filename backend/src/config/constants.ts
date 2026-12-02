@@ -24,9 +24,17 @@ export const CACHE_TTL = {
  */
 export const CACHE_MAX_ENTRIES = 5000;
 
+/**
+ * Per client address. Sized for people who share one: venue Wi-Fi at an event, an office, or
+ * a mobile carrier's NAT pool can put dozens of readers behind a single IPv4 address, and the
+ * app spends about twenty requests just opening. 3,000 per 15 minutes covers roughly sixty
+ * such sessions; one abusive client at that ceiling is ~3 requests a second, nearly all
+ * answered from the response cache. The website's own server-side calls are not counted
+ * (see `ratelimit.middleware.ts`).
+ */
 export const RATE_LIMIT = {
   WINDOW_MS: 15 * 60 * 1000,
-  MAX_REQUESTS: 300,
+  MAX_REQUESTS: 3000,
 } as const;
 
 export const BODY_LIMIT = '1mb';

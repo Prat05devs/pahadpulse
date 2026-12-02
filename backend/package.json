@@ -36,7 +36,7 @@
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "^5.12.1",
     "helmet": "^8.1.0",
     "neverthrow": "^8.2.0",
     "node-cache": "^5.1.2",
