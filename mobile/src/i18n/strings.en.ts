@@ -99,7 +99,7 @@ export const en = {
   'more.assistant.subtitle': 'Ask about official warnings, weather, roads and districts',
 
   /* ── Assistant ─────────────────────────────────────────────────── */
-  'assistant.launch.eyebrow': 'OFFICIAL DATA, PLAIN ANSWERS',
+  'assistant.launch.eyebrow': 'PUBLIC DATA, PLAIN ANSWERS',
   'assistant.launch.title': 'Ask Pahad Pulse',
   'assistant.launch.subtitle': 'Warnings, weather, roads and districts, with sources',
   'assistant.intro.title': 'What would you like to know?',
@@ -942,9 +942,9 @@ export const en = {
   /* ── Welcome ────────────────────────────────────────────────────── */
   'welcome.skip': 'Skip',
   'welcome.next': 'Next',
-  'welcome.why.title': 'Uttarakhand’s official signals, in one place',
+  'welcome.why.title': 'Uttarakhand’s public signals, in one place',
   'welcome.why.body':
-    'Warnings, weather, roads and public data from a dozen government sources, gathered and explained with the source for every figure.',
+    'Warnings, weather, roads and public data from a dozen government sources, gathered and explained with the source for every figure. Pahad Pulse is an independent app, not a government app.',
   'welcome.why.warnings': 'Know about warnings first',
   'welcome.why.warnings.body':
     'IMD, SDMA and district warnings for where you are or where you are going, with an optional notification.',
