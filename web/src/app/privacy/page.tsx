@@ -43,24 +43,32 @@ const sections = [
     title: 'Information stored on your device',
     body: (
       <>
-        The mobile app stores your language, appearance setting, followed districts and a
-        short-lived cache of previously loaded public data on your device. This supports faster
-        return visits and limited-connectivity use. You can clear preferences from Settings;
-        uninstalling the app removes its local storage through the operating system.
+        The mobile app stores your language, appearance setting, followed districts, notification
+        choices, saved trips and a short-lived cache of previously loaded public data on your
+        device. This supports faster return visits and limited-connectivity use. You can clear
+        preferences from Settings; uninstalling the app removes its local storage through the
+        operating system.
       </>
     ),
   },
   {
-    title: 'Optional warning notifications',
+    title: 'Optional notifications',
     body: (
       <>
-        If you turn on warning notifications, the app sends a pseudonymous Expo push token, your
-        device platform and your selected language to the Pahad Pulse API. We keep that token only
-        to send new public-warning notifications; it is not linked to an account, name, phone number
-        or email address. Alert text and the token are processed by Expo, Apple Push Notification
-        service or Firebase Cloud Messaging to deliver the message. Turning notifications off or
-        resetting app preferences asks our API to delete the token. Invalid tokens are disabled when
-        the delivery services report them.
+        Notifications are off until you turn them on. While they are on, our API stores a
+        pseudonymous push token for your phone with your device platform, your language, the kinds
+        of notification you chose and, if you limit notifications to some districts, those
+        districts. If you ask for a trip briefing, we also store the destination, its district and
+        your departure time. We use this only to send the notifications you asked for. It is not
+        linked to an account, name, phone number, email address or location.
+        <br />
+        <br />
+        To deliver a notification, its text and the token are processed by Expo and by Firebase
+        Cloud Messaging (Google) on Android or Apple Push Notification service on iPhone. The text
+        of a trip briefing names your destination. Turning notifications off or resetting the app
+        deletes the token, your choices and your trips from our API. A trip is also deleted a day
+        after its departure time, and tokens that the delivery services report as no longer valid
+        are disabled.
       </>
     ),
   },
@@ -80,11 +88,11 @@ const sections = [
     title: 'Third-party services and links',
     body: (
       <>
-        The website is delivered using Vercel and the public API is hosted on Render. Opening the
-        map requests basemap resources from OpenFreeMap and terrain tiles hosted on Amazon Web
-        Services. Source links can open government departments or other publishers in your browser.
-        Those services receive normal network request information and apply their own privacy terms.
-        Pahad Pulse does not send them an account identifier because the app has no accounts.
+        The website and the public API run on a server hosted by DigitalOcean. Opening the map
+        requests basemap resources from OpenFreeMap and terrain tiles hosted on Amazon Web Services.
+        Source links can open government departments or other publishers in your browser. Those
+        services receive normal network request information and apply their own privacy terms. Pahad
+        Pulse does not send them an account identifier because the app has no accounts.
       </>
     ),
   },
@@ -141,7 +149,7 @@ export default function PrivacyPage() {
             <div className="mb-4 flex size-11 items-center justify-center rounded-lg bg-info-soft text-info">
               <ShieldCheck className="size-6" strokeWidth={1.8} aria-hidden="true" />
             </div>
-            <p className="text-sm font-medium text-muted-foreground">Effective 28 September 2026</p>
+            <p className="text-sm font-medium text-muted-foreground">Effective 8 December 2026</p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-text-light sm:text-4xl">
               Privacy Policy
             </h1>
@@ -173,11 +181,12 @@ export default function PrivacyPage() {
               <ul className="mt-4 space-y-4 text-sm leading-6 text-muted-foreground">
                 <li className="flex gap-3">
                   <HardDrive className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
-                  Preferences and cached public data stay on your device.
+                  Your preferences and cached public data are kept on your device.
                 </li>
                 <li className="flex gap-3">
-                  <Database className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
-                  An optional push token is stored only when you turn warning notifications on.
+                  <Database className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />A
+                  push token, your notification choices and any saved trips are stored by our API
+                  only while notifications are on.
                 </li>
                 <li className="flex gap-3">
                   <ExternalLink className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />

@@ -37,7 +37,7 @@ export async function GET() {
   const lines = [
     '# Pahad Pulse',
     '',
-    '> Pahad Pulse is an independent, free website and app about Uttarakhand, India. It brings together information already published openly online (weather, warnings, road closures, earthquakes, district statistics, internet speeds and travel information) and links every figure to the organisation that published it. It is not affiliated with any government body and does not issue warnings of its own.',
+    '> Pahad Pulse is an independent, free website and app about Uttarakhand, India. It brings together information already published openly online (weather, warnings, road closures, earthquakes, district statistics, internet speeds and travel information) and links every figure to the organisation that published it. It does not represent a government entity and does not issue warnings of its own.',
     '',
     'When citing a figure, cite the page it appears on and the original publisher named beside it, with the period the figure describes. Census figures are from Census 2011; projections and surveys are labelled as such.',
     '',

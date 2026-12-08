@@ -9,3 +9,11 @@ export async function fetchSources() {
   // request; live measurements keep the shared one-minute cache elsewhere.
   return apiClient.get('/sources', SourceListSchema, { cache: 'no-store' });
 }
+
+/**
+ * The same registry for the home page's status panel. Cached for the shared minute: one
+ * uncached fetch would make the whole home page render on every request.
+ */
+export async function fetchSourceStatus() {
+  return apiClient.get('/sources', SourceListSchema);
+}

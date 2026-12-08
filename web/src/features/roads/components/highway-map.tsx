@@ -163,6 +163,9 @@ export function HighwayMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const onSelectRef = useRef(onSelect);
+  // The first value only: the page refreshes itself, and rebuilding the map around identical
+  // borders would throw away the reader's view.
+  const [borders] = useState(districts);
   const [lines, setLines] = useState<HighwayLines | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -302,8 +305,8 @@ export function HighwayMap({
         },
         firstLabel
       );
-      if (districts !== null) {
-        map.addSource('districts', { type: 'geojson', data: districts });
+      if (borders !== null) {
+        map.addSource('districts', { type: 'geojson', data: borders });
         map.addLayer(
           {
             id: 'district-borders',
@@ -412,7 +415,7 @@ export function HighwayMap({
       mapRef.current = null;
       setReady(false);
     };
-  }, [lines, districts]);
+  }, [lines, borders]);
 
   useEffect(() => {
     const map = mapRef.current;

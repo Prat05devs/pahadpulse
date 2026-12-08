@@ -13,6 +13,7 @@ import {
   temporalRange,
 } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { LiveRefresh } from '@/components/live-refresh';
 import { fetchAlertFeatures, fetchDistrictFeatures } from '@/features/map';
 import { fetchRecentAlerts } from '@/features/alerts/services';
 import {
@@ -26,10 +27,10 @@ import {
 } from '@/features/dashboard/components';
 import {
   fetchAllDistricts,
-  fetchImdCapLiveStatus,
   fetchLiveCounters,
   fetchStateOverview,
 } from '@/features/dashboard/services';
+import { fetchSourceStatus } from '@/features/sources/services';
 
 const SEO = {
   title: 'Uttarakhand Weather, Roads & District Data',
@@ -58,16 +59,14 @@ export default async function HomePage() {
   let overview = null;
   let districts = null;
   let error = null;
-  let imdStatus = null;
-  let imdStatusError = null;
   let districtFeatures = null;
   let alertFeatures = null;
   let mapError: string | null = null;
 
-  const [dashboardResult, imdStatusResult, mapResult, recentAlertsResult, stateFactsResult] =
+  const [dashboardResult, sourcesResult, mapResult, recentAlertsResult, stateFactsResult] =
     await Promise.allSettled([
       Promise.all([fetchLiveCounters(), fetchStateOverview(), fetchAllDistricts()]),
-      fetchImdCapLiveStatus(),
+      fetchSourceStatus(),
       // Settled independently: the map failing must not take the dashboard's figures with it.
       Promise.all([fetchDistrictFeatures(), fetchAlertFeatures()]),
       // Context for a quiet day, never a substitute for the live count above it.
@@ -123,19 +122,10 @@ export default async function HomePage() {
         : 'Dashboard data is temporarily unavailable.';
   }
 
-  if (imdStatusResult.status === 'fulfilled') {
-    imdStatus = imdStatusResult.value;
-  } else {
-    const caughtError = imdStatusResult.reason;
-    imdStatusError =
-      caughtError instanceof Error
-        ? caughtError.message
-        : 'The IMD CAP live source check is temporarily unavailable.';
-  }
-
   return (
     <DashboardLayout>
       <JsonLd nodes={structuredData} />
+      <LiveRefresh renderedAt={Date.now()} />
       <div className="min-h-full">
         <div className="lg:relative">
           {!counters || !overview || !districts ? (
@@ -197,7 +187,10 @@ export default async function HomePage() {
                 {/* Connection health sits after the data it describes: it explains where the
                     figures above came from, so leading with it buried the dashboard. */}
                 <div className="pp-rise" style={{ '--pp-delay': '280ms' } as React.CSSProperties}>
-                  <SourceStatusPanel status={imdStatus} error={imdStatusError} />
+                  <SourceStatusPanel
+                    sources={sourcesResult.status === 'fulfilled' ? sourcesResult.value : null}
+                    now={new Date()}
+                  />
                 </div>
               </div>
             </>
@@ -206,15 +199,13 @@ export default async function HomePage() {
 
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-            {/* The disclaimer is on the page a reader lands on, not only in the policy
-                pages: Pahad Pulse presents government information, and whose platform this
-                is not has to be answerable without hunting for it. */}
+            {/* The disclaimer itself is on the Sources page this links to. */}
             <p>
               Official sources are shown alongside every published figure —{' '}
               <Link href="/sources" className="font-medium text-accent hover:underline">
                 see all data sources
               </Link>
-              . Pahad Pulse is an independent platform, not a Government of Uttarakhand application.
+              .
             </p>
             <p>Proudly making Uttarakhand’s public data useful for everyone.</p>
           </div>

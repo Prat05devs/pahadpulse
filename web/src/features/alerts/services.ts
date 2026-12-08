@@ -8,7 +8,8 @@ export async function fetchActiveAlerts(
     type?: string;
     minSeverity?: string;
     areaSlug?: string;
-  }
+  },
+  options?: RequestInit
 ) {
   const params = new URLSearchParams();
   if (cursor) params.append('cursor', cursor.toString());
@@ -18,7 +19,7 @@ export async function fetchActiveAlerts(
   if (filters?.areaSlug) params.append('areaSlug', filters.areaSlug);
 
   const query = params.toString() ? `?${params.toString()}` : '';
-  return apiClient.get(`/alerts/active${query}`, ActiveAlertsSchema);
+  return apiClient.get(`/alerts/active${query}`, ActiveAlertsSchema, options);
 }
 
 export async function fetchAreaAlerts(slug: string, cursor?: number, limit: number = 20) {

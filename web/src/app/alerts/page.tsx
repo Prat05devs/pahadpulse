@@ -1,5 +1,6 @@
 import React from 'react';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { LiveRefresh } from '@/components/live-refresh';
 import { buildPageMetadata } from '@/lib/seo';
 import { JsonLd, pageNodes } from '@/features/seo';
 import { AlertCard } from '@/features/alerts/components';
@@ -42,7 +43,9 @@ export default async function AlertsPage() {
 
   const [listResult, mapResult, seismicResult, recentResult, roadsResult] =
     await Promise.allSettled([
-      fetchActiveAlerts(undefined, 50),
+      // Never the site's cache, which hands out its old copy once more after a quiet spell. The
+      // API answers this from its own cache, and clears that when a warning changes.
+      fetchActiveAlerts(undefined, 50, undefined, { cache: 'no-store' }),
       fetchAlertFeatures(),
       fetchRecentSeismic(10),
       fetchRecentAlerts(RECENT_WINDOW_HOURS, 20),
@@ -86,6 +89,7 @@ export default async function AlertsPage() {
   return (
     <DashboardLayout>
       <JsonLd nodes={pageNodes(SEO, 'Alerts')} />
+      <LiveRefresh renderedAt={Date.now()} />
       <div className="relative min-h-screen bg-bg-light">
         {/* Backdrop for the glass cards. Fixed so it does not scroll with them, and low
             enough in opacity that it never competes with warning text. */}

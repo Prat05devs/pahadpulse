@@ -535,10 +535,17 @@ export function TerrainMap({
     };
   }, [districts, ready, showDistricts]);
 
-  /** Frame the map on the active warnings, for the view whose subject is the warnings. */
+  /**
+   * Frame the map on the active warnings, for the view whose subject is the warnings. Once per
+   * set of warnings: the page refreshes itself, and that must not move a map being read.
+   */
+  const framedAlertsRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (map === null || !ready || !fitToAlerts || alerts === null) return;
+    const framing = `${terrainOn}:${alerts.features.map((feature) => feature.id).join()}`;
+    if (framedAlertsRef.current === framing) return;
+    framedAlertsRef.current = framing;
     if (alerts.features.length === 0) return;
 
     const bounds = new maplibregl.LngLatBounds();

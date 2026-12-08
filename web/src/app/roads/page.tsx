@@ -12,6 +12,7 @@ import {
 import { buildPageMetadata } from '@/lib/seo';
 import { JsonLd, pageNodes } from '@/features/seo';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { LiveRefresh } from '@/components/live-refresh';
 import { fetchDistrictFeatures } from '@/features/map';
 import { fetchRoadClosures, fetchRoadNetwork } from '@/features/roads/services';
 import { closureCounts, formatIst } from '@/features/roads/closures';
@@ -132,6 +133,7 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
   return (
     <DashboardLayout>
       <JsonLd nodes={pageNodes(SEO, 'Road status')} />
+      <LiveRefresh renderedAt={Date.now()} />
       <div className="min-h-full">
         {/* Photo-led header with a glass caption, matching the homepage signal cards. */}
         {/* Text beside the photo rather than over it: the photo is shown whole, at its own 3:2

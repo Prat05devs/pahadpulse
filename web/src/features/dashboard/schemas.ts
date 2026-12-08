@@ -53,16 +53,6 @@ export const AlertSummarySchema = z.object({
   bySeverity: z.record(z.string(), z.number()),
 });
 
-export const ImdCapLiveStatusSchema = z.object({
-  sourceKey: z.literal('imd-cap-alerts'),
-  status: z.literal('connected'),
-  itemCount: z.number().int().nonnegative(),
-  latestPublishedAt: z.string().nullable(),
-  checkedAt: z.string().datetime(),
-  mayRedistribute: z.literal(false),
-  displayNotice: z.string(),
-});
-
 export type AlertSummary = z.infer<typeof AlertSummarySchema>;
 
 // Indicator schemas

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpenCheck, Database, ExternalLink, ShieldAlert } from 'lucide-react';
+import { BookOpenCheck, Database, ExternalLink, Info } from 'lucide-react';
 
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { fetchSources } from '@/features/sources/services';
@@ -136,22 +136,20 @@ export default async function SourcesPage() {
         </header>
 
         <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
-          {/* Said plainly, and before the list: whose platform this is not. */}
+          {/* The website's disclaimer lives here only. Store reviewers look for it: keep it. */}
           <section
             className="surface-card flex items-start gap-3 p-4 sm:p-5"
-            aria-label="Disclaimer"
+            aria-label="About this information"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
-              <ShieldAlert className="size-5" aria-hidden="true" />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info">
+              <Info className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="font-semibold text-text-light">An independent platform</h2>
+              <h2 className="font-semibold text-text-light">About this information</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Pahad Pulse is not a government website or application. It is not affiliated with,
-                endorsed by, or operated by the Government of Uttarakhand, the Government of India,
-                or any of their departments. Government information shown here remains the property
-                of the department that published it, and is linked below so it can be read at the
-                source.
+                Government information shown here remains the property of the department that
+                published it, and is linked below so it can be read at the source. Pahad Pulse is an
+                independent website and app and does not represent a government entity.
               </p>
             </div>
           </section>

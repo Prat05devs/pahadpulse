@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LiveCounters } from './live-counters';
 import { QuickAccessGrid } from './quick-access-grid';
 import { DecisionToolsShowcase } from './decision-tools-showcase';
+import type { Source } from '@/features/sources/schemas';
 import { SourceStatusPanel } from './source-status-panel';
 
 describe('dashboard overview components', () => {
@@ -81,24 +82,48 @@ describe('dashboard overview components', () => {
     ).toHaveAttribute('href', '/compare#schemes');
   });
 
-  it('shows a source as connected only when live status data is present', () => {
-    render(
-      <SourceStatusPanel
-        status={{
-          sourceKey: 'imd-cap-alerts',
-          status: 'connected',
-          itemCount: 10,
-          latestPublishedAt: 'Thu, 03 Sep 2026 07:21:21 +0000',
-          checkedAt: '2026-09-04T16:48:00.000Z',
-          mayRedistribute: false,
-          displayNotice:
-            'Live feed connected. Alert content is held until redistribution rights are confirmed.',
-        }}
-      />
-    );
+  describe('live source status', () => {
+    const now = new Date('2026-12-08T15:00:00Z');
+    const source = (key: string, lastSuccessAt: string | null): Source => ({
+      key,
+      ownerModule: 'alerts',
+      department: { en: `Publisher of ${key}`, hi: '' },
+      url: null,
+      attribution: '',
+      licence: '',
+      accessMethod: 'api',
+      cadence: 'realtime',
+      mayRedistribute: true,
+      metadataStatus: 'verified',
+      freshness: 'stale',
+      lastSuccessAt,
+      lastVintage: null,
+    });
 
-    expect(screen.getByText('Connected')).toBeInTheDocument();
-    expect(screen.getByText(/responding with 10 current feed items/i)).toBeInTheDocument();
-    expect(screen.getByText(/redistribution rights are confirmed/i)).toBeInTheDocument();
+    it('judges each feed by when it was last read, and leaves out feeds not in use', () => {
+      render(
+        <SourceStatusPanel
+          now={now}
+          sources={[
+            source('sachet-ndma', '2026-12-08 14:48:22'),
+            source('pwd-uk-road-closures', '2026-12-08 11:00:00'),
+            source('usgs-earthquakes', null),
+            source('imd-cap-alerts', null),
+          ]}
+        />
+      );
+
+      const [warnings, roads, quakes, ...rest] = screen.getAllByRole('listitem');
+      expect(warnings).toHaveTextContent(/Official warnings.*Connected.*8 Dec, 8:18 pm IST/);
+      expect(roads).toHaveTextContent(/Road closures.*Delayed/);
+      expect(quakes).toHaveTextContent(/Earthquakes.*Delayed.*No update received yet/);
+      expect(rest).toEqual([]);
+    });
+
+    it('claims nothing when the registry cannot be read', () => {
+      render(<SourceStatusPanel sources={null} now={now} />);
+      expect(screen.getByText(/could not be loaded/i)).toBeInTheDocument();
+      expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+    });
   });
 });

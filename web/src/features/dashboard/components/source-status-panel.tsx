@@ -1,21 +1,52 @@
 import React from 'react';
-import { CloudRain, ShieldCheck } from 'lucide-react';
-import type { ImdCapLiveStatus } from '../types';
+import Link from 'next/link';
+import type { Source } from '@/features/sources/schemas';
+
+/**
+ * The feeds that are polled through the day, in the order a reader cares about them.
+ *
+ * `lateAfterMinutes` allows a couple of missed polls before a feed is called delayed, so one
+ * slow response upstream does not raise a warning here. The API's own `freshness` is not used:
+ * it calls a half-hourly feed stale between two healthy polls.
+ */
+const LIVE_FEEDS = [
+  { key: 'sachet-ndma', label: 'Official warnings', lateAfterMinutes: 30 },
+  { key: 'pwd-uk-road-closures', label: 'Road closures', lateAfterMinutes: 45 },
+  { key: 'open-meteo', label: 'Weather', lateAfterMinutes: 180 },
+  { key: 'open-meteo-air-quality', label: 'Air quality', lateAfterMinutes: 180 },
+  { key: 'usgs-earthquakes', label: 'Earthquakes', lateAfterMinutes: 180 },
+  { key: 'nasa-firms', label: 'Forest fire detections', lateAfterMinutes: 120 },
+] as const;
 
 interface SourceStatusPanelProps {
-  status: ImdCapLiveStatus | null;
-  error?: string | null;
+  /** Null when the registry could not be read. */
+  sources: readonly Source[] | null;
+  now: Date;
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+/** The API sends UTC as 'YYYY-MM-DD HH:mm:ss'. */
+const parseUtc = (value: string) => new Date(`${value.replace(' ', 'T')}Z`);
+
+const formatIst = (date: Date) =>
+  date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
     timeZone: 'Asia/Kolkata',
-  }).format(new Date(value));
-}
+  });
 
-export function SourceStatusPanel({ status, error }: SourceStatusPanelProps) {
+export function SourceStatusPanel({ sources, now }: SourceStatusPanelProps) {
+  const feeds = LIVE_FEEDS.flatMap((feed) => {
+    const source = sources?.find((candidate) => candidate.key === feed.key);
+    if (source === undefined) return [];
+    const updatedAt = source.lastSuccessAt === null ? null : parseUtc(source.lastSuccessAt);
+    const isCurrent =
+      updatedAt !== null &&
+      now.getTime() - updatedAt.getTime() <= feed.lateAfterMinutes * 60 * 1000;
+    return [{ ...feed, source, updatedAt, isCurrent }];
+  });
+
   return (
     <section aria-labelledby="source-status-heading">
       <div className="mb-4">
@@ -27,72 +58,50 @@ export function SourceStatusPanel({ status, error }: SourceStatusPanelProps) {
         </h2>
       </div>
 
-      <div className="rounded-lg border border-info/15 bg-info-soft/45 p-5 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface text-info">
-              <CloudRain className="size-5" strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">IMD CAP weather alerts</h3>
+      {feeds.length === 0 ? (
+        <p className="surface-card p-5 text-sm text-muted-foreground">
+          The status of the live sources could not be loaded just now.
+        </p>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {feeds.map(({ key, label, source, updatedAt, isCurrent }) => (
+            <li key={key} className="surface-card p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold">{label}</h3>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                    status ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                    isCurrent ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
                   }`}
                 >
                   <span
-                    className={`size-1.5 rounded-full ${status ? 'bg-success' : 'bg-warning'}`}
+                    className={`size-1.5 rounded-full ${isCurrent ? 'bg-success' : 'bg-warning'}`}
                     aria-hidden="true"
                   />
-                  {status ? 'Connected' : 'Check unavailable'}
+                  {isCurrent ? 'Connected' : 'Delayed'}
                 </span>
               </div>
-              {status ? (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  The public IMD feed is responding with {status.itemCount} current feed item
-                  {status.itemCount === 1 ? '' : 's'}.
-                </p>
-              ) : (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {error || 'The live source check could not be completed.'}
-                </p>
-              )}
-            </div>
-          </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">{source.department.en}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {updatedAt === null ? (
+                  'No update received yet'
+                ) : (
+                  <>
+                    Last checked{' '}
+                    <time dateTime={updatedAt.toISOString()}>{formatIst(updatedAt)} IST</time>
+                  </>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
 
-          {status ? (
-            <dl className="grid shrink-0 grid-cols-2 gap-x-8 gap-y-3 border-t border-info/10 pt-4 text-sm sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <div>
-                <dt className="text-xs text-muted-foreground">Latest publication</dt>
-                <dd className="mt-1 font-medium">
-                  {status.latestPublishedAt ? (
-                    <time dateTime={new Date(status.latestPublishedAt).toISOString()}>
-                      {formatDate(status.latestPublishedAt)}
-                    </time>
-                  ) : (
-                    'Not reported'
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Last checked</dt>
-                <dd className="mt-1 font-medium">
-                  <time dateTime={status.checkedAt}>{formatDate(status.checkedAt)}</time>
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-        </div>
-
-        <div className="mt-5 flex items-start gap-2 border-t border-info/10 pt-4 text-xs leading-relaxed text-muted-foreground">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
-          <p>
-            {status?.displayNotice ||
-              'Only sources verified by a live backend check are marked connected.'}
-          </p>
-        </div>
-      </div>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        India Meteorological Department warnings for Uttarakhand reach Pahad Pulse through NDMA.{' '}
+        <Link href="/sources" className="font-medium text-accent hover:underline">
+          See every source
+        </Link>
+      </p>
     </section>
   );
 }

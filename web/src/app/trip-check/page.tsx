@@ -229,8 +229,9 @@ export default async function TripCheckPage({ searchParams }: TripCheckPageProps
           )}
 
           <p className="text-xs leading-5 text-muted-foreground">
-            Pahad Pulse organises public information and is not a government service. Always follow
-            the latest instructions of the district administration, SDMA and the police.
+            Pahad Pulse organises public information and does not certify that a journey is safe.
+            Always follow the latest instructions of the district administration, SDMA and the
+            police.
           </p>
         </div>
       </div>

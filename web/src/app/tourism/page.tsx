@@ -592,8 +592,8 @@ export default async function TourismPage() {
               </section>
 
               <p className="text-center text-xs leading-5 text-muted-foreground">
-                This independent planning interface organises public information; it is not a
-                booking service or a substitute for current government, medical or emergency advice.
+                This planning guide organises public information; it is not a booking service or a
+                substitute for current government, medical or emergency advice.
               </p>
             </div>
           </>

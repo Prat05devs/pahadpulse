@@ -95,13 +95,3 @@ export const StateOverviewSchema = z.object({
 });
 
 export type StateOverview = z.infer<typeof StateOverviewSchema>;
-
-export interface ImdCapLiveStatus {
-  sourceKey: 'imd-cap-alerts';
-  status: 'connected';
-  itemCount: number;
-  latestPublishedAt: string | null;
-  checkedAt: string;
-  mayRedistribute: false;
-  displayNotice: string;
-}
