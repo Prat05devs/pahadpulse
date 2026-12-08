@@ -5,6 +5,8 @@ import { JsonLd, pageNodes } from '@/features/seo';
 import { AlertCard } from '@/features/alerts/components';
 import { fetchActiveAlerts, fetchRecentAlerts } from '@/features/alerts/services';
 import { TerrainMap, fetchAlertFeatures } from '@/features/map';
+import { fetchRoadClosures } from '@/features/roads/services';
+import { RoadClosuresPanel } from '@/features/roads/components/road-closures-panel';
 import { fetchRecentSeismic } from '@/features/seismic/services';
 import { SeismicPanel } from '@/features/seismic/components/seismic-panel';
 
@@ -30,17 +32,22 @@ export const dynamic = 'force-dynamic';
 /** Two nights of weather — long enough to rarely be empty, short enough to stay relevant. */
 const RECENT_WINDOW_HOURS = 48;
 
+/** Enough to show what is closed; /roads has the full list and its filters. */
+const ROAD_CLOSURES_SHOWN = 6;
+
 export default async function AlertsPage() {
   let alerts = null;
   let alertFeatures = null;
   let error = null;
 
-  const [listResult, mapResult, seismicResult, recentResult] = await Promise.allSettled([
-    fetchActiveAlerts(undefined, 50),
-    fetchAlertFeatures(),
-    fetchRecentSeismic(10),
-    fetchRecentAlerts(RECENT_WINDOW_HOURS, 20),
-  ]);
+  const [listResult, mapResult, seismicResult, recentResult, roadsResult] =
+    await Promise.allSettled([
+      fetchActiveAlerts(undefined, 50),
+      fetchAlertFeatures(),
+      fetchRecentSeismic(10),
+      fetchRecentAlerts(RECENT_WINDOW_HOURS, 20),
+      fetchRoadClosures(),
+    ]);
 
   if (listResult.status === 'fulfilled') {
     alerts = listResult.value;
@@ -65,6 +72,10 @@ export default async function AlertsPage() {
    * for one in force.
    */
   const recent = recentResult.status === 'fulfilled' ? recentResult.value : null;
+
+  // PWD's closures. A failed fetch stays null, which the panel words as "could not be loaded",
+  // never as "no closures" (RD-1).
+  const roads = roadsResult.status === 'fulfilled' ? roadsResult.value : null;
 
   const mappedCount = alertFeatures?.features.length ?? 0;
   // Any feature drawn at district precision changes what the map is allowed to claim.
@@ -179,6 +190,22 @@ export default async function AlertsPage() {
               </div>
             </div>
           )}
+
+          {/* Road facts from PWD, under their own heading: a closure is not a warning. */}
+          <section className="mt-8 space-y-3" aria-labelledby="road-closures-heading">
+            <h2
+              id="road-closures-heading"
+              className="text-sm font-semibold uppercase tracking-wide text-text-light/70"
+            >
+              Road closures
+            </h2>
+            <RoadClosuresPanel
+              report={roads}
+              now={new Date()}
+              limit={ROAD_CLOSURES_SHOWN}
+              moreHref="/roads"
+            />
+          </section>
 
           {recent !== null && recent.length > 0 && (
             <section className="mt-8" aria-labelledby="recent-alerts-heading">

@@ -136,7 +136,7 @@ No human transitions an alert. There is no editorial control over safety informa
 | Source | Displayable | Notes |
 |---|---|---|
 | `sachet-ndma` | yes | IMD/NDMA warnings via the Uttarakhand CAP feed. The primary source. |
-| `imd-cap-alerts` | **no** | ingested but withheld — redistribution unconfirmed (migration 009) |
+| `imd-cap-alerts` | **no** | not scheduled; its public mirror has been empty since Sep 2026, and redistribution is unconfirmed (migration 009). IMD's warnings arrive through SACHET |
 | `gdacs` | yes | scored disaster events, JRC/UN, public domain. Added 2026-09-06. |
 
 **GDACS does not replace SACHET and is not merged with it.** SACHET carries warnings issued
@@ -204,6 +204,11 @@ lapsed should say so, not claim the warning never existed.
 | Web | `/[locale]/alerts/[id]` | Server Component | shareable during an incident — SEO and OG tags matter |
 | Web | `/[locale]/district/[slug]` | Server Component | the district's active alerts panel |
 | Web | `/[locale]` | Server Component | the active-alert counter |
+
+Both alerts surfaces also show PWD road closures under their own heading: the web page always,
+the app under its Road filter. Authorities rarely issue a road *warning*, so without them "Road"
+looked empty while roads were closed. They are never merged into the alert list or its counts
+(ALR-6).
 
 Severity is encoded in form as well as colour — a severity stripe and a text label, never colour
 alone. Colour-blind users and greyscale printouts must read the same urgency.
