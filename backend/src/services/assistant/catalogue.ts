@@ -390,8 +390,8 @@ export const QUESTIONS: readonly Question[] = [
     resolver: travel.roadsClosed,
     templates: {
       ok: {
-        en: '{count} road closures are reported to PWD Uttarakhand, including {roads}. For current status call {helpline}.',
-        hi: 'PWD उत्तराखंड को {count} सड़कें बंद दर्ज हैं, जिनमें {roads}। ताज़ा स्थिति के लिए {helpline} पर कॉल करें।',
+        en: '{closures}{older} For current status call {helpline}.',
+        hi: '{closures}{older} ताज़ा स्थिति के लिए {helpline} पर कॉल करें।',
       },
       empty: {
         en: 'No road closures are currently reported to PWD Uttarakhand. Conditions change fast; call {helpline} before you travel.',
@@ -415,8 +415,8 @@ export const QUESTIONS: readonly Question[] = [
     resolver: travel.roadsDistrict,
     templates: {
       ok: {
-        en: '{count} road closures are reported to PWD in {district}, including {roads}. For current status call {helpline}.',
-        hi: '{district} में PWD को {count} सड़कें बंद दर्ज हैं, जिनमें {roads}। ताज़ा स्थिति के लिए {helpline} पर कॉल करें।',
+        en: '{closures}{older} For current status call {helpline}.',
+        hi: '{closures}{older} ताज़ा स्थिति के लिए {helpline} पर कॉल करें।',
       },
       empty: {
         en: 'No road closures are currently reported to PWD in {district}. Call {helpline} before you travel.',

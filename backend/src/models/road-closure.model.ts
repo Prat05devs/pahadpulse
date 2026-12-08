@@ -64,3 +64,24 @@ export function toRoadClosure(row: RoadClosureRow, now: Date): RoadClosureOut {
     statusSeenAt: toIsoUtc(row.status_changed_at) ?? row.status_changed_at,
   };
 }
+
+/** How long a closure counts as current once there is no reopening date ahead of it. */
+const CURRENT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * RD-8: current means it began in the last week or its reopening estimate is still ahead. PWD
+ * leaves many reports un-updated for months; those may have reopened or may still be blocked,
+ * so they are never counted as closed now. The web and mobile `closures.ts` apply the same rule.
+ */
+export function splitClosures(
+  closures: readonly RoadClosureOut[],
+  now: Date,
+): { current: RoadClosureOut[]; outdated: RoadClosureOut[] } {
+  const isCurrent = (closure: RoadClosureOut) =>
+    now.getTime() - new Date(closure.closedAt).getTime() <= CURRENT_FOR_MS ||
+    (closure.expectedOpenAt !== null && !closure.estimatePassed);
+  return {
+    current: closures.filter(isCurrent),
+    outdated: closures.filter((closure) => !isCurrent(closure)),
+  };
+}

@@ -156,6 +156,69 @@ describe('answer: composed answers', () => {
     expect(result.facts).toEqual([]);
   });
 
+  /** RD-8: a report PWD stopped updating is not a road closed now, and not an open one. */
+  describe('road closures PWD has not updated', () => {
+    const closure = (roadName: string, daysAgo: number) => ({
+      roadName,
+      roadType: 'SH',
+      district: { slug: 'almora', name: 'Almora' },
+      status: 'closed',
+      closedAt: new Date(NOW.getTime() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+      expectedOpenAt: null,
+      estimatePassed: false,
+    });
+    const listed = (closures: unknown[]) =>
+      roads.listRoadClosures.mockResolvedValue(
+        ok({
+          available: true,
+          unavailableReason: null,
+          checkedAt: NOW.toISOString(),
+          closures,
+          recentlyReopened: [],
+          source: { department: 'PWD', url: 'https://mis.pwduk.in', attribution: 'PWD' },
+        }) as never,
+      );
+
+    it('counts and names only recent closures, and mentions the old reports apart', async () => {
+      listed([closure('Old A', 60), closure('New road', 2), closure('Old B', 90)]);
+      const result = (
+        await answer({ questionId: 'roads.closed', lang: 'en' }, NOW)
+      )._unsafeUnwrap();
+
+      expect(result.text).toBe(
+        '1 recent road closure is reported to PWD Uttarakhand: New road. PWD also lists 2 older reports it has not updated; those roads may have reopened or may still be blocked. For current status call 1364.',
+      );
+      expect(result.facts.map((fact) => fact.value)).toEqual(['New road', '2']);
+    });
+
+    it('does not say nothing is reported when only old reports are left', async () => {
+      listed([closure('Old A', 60)]);
+      const en = (
+        await answer({ questionId: 'roads.district', district: 'almora', lang: 'en' }, NOW)
+      )._unsafeUnwrap();
+      const hi = (
+        await answer({ questionId: 'roads.district', district: 'almora', lang: 'hi' }, NOW)
+      )._unsafeUnwrap();
+
+      expect(en.status).toBe('ok');
+      expect(en.text).toContain('No recent road closures are reported to PWD in Almora.');
+      expect(en.text).toContain('1 older report it has not updated');
+      expect(hi.text).toContain('अल्मोड़ा में PWD को');
+      expect(hi.text).toContain('1 पुरानी सूचना');
+      expect(hi.text).not.toMatch(/[{}]/);
+    });
+
+    it('separates them in the travel check', async () => {
+      listed([closure('Old A', 60), closure('New road', 2)]);
+      const result = (
+        await answer({ questionId: 'travel.check', district: 'almora', lang: 'en' }, NOW)
+      )._unsafeUnwrap();
+      expect(result.text).toContain(
+        'Roads: 1 recent closure reported to PWD, and 1 older report PWD has not updated.',
+      );
+    });
+  });
+
   it('turns a missing reading into an honest unavailable answer, not zero', async () => {
     const result = (
       await answer({ questionId: 'weather.now', district: 'chamoli', lang: 'en' }, NOW)

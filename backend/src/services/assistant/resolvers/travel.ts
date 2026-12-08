@@ -2,6 +2,7 @@ import { err, ok } from 'neverthrow';
 
 import * as networkController from '../../../controllers/network.controller.js';
 import * as roadController from '../../../controllers/road.controller.js';
+import { splitClosures, type RoadClosureOut } from '../../../models/road-closure.model.js';
 import { getTourismGuide } from '../../tourism-guide.service.js';
 import { asUnavailable, empty, formatCount, formatDay, same, unavailable } from '../format.js';
 import type { DistrictRef, Fact, Localised, Resolver, SlotValue } from '../types.js';
@@ -18,6 +19,64 @@ function helplines(): { road: string; emergency: string; source: Fact['source'] 
       department: same(new URL(guide.sourceUrl).hostname),
       url: guide.sourceUrl,
     },
+  };
+}
+
+/** What PWD reports as closed recently. Old reports are worded separately (RD-8). */
+function closuresSentence(
+  current: readonly RoadClosureOut[],
+  district: Localised | null,
+): Localised {
+  const en = district === null ? 'PWD Uttarakhand' : `PWD in ${district.en}`;
+  const hi = district === null ? 'PWD उत्तराखंड को' : `${district.hi} में PWD को`;
+  if (current.length === 0) {
+    return {
+      en: `No recent road closures are reported to ${en}.`,
+      hi: `${hi} हाल में कोई नई सड़क बंद दर्ज नहीं है।`,
+    };
+  }
+  const count = formatCount(current.length);
+  const names = current
+    .slice(0, 3)
+    .map((closure) => closure.roadName)
+    .join('; ');
+  const one = current.length === 1;
+  const all = current.length <= 3;
+  return {
+    en: `${count} recent road ${one ? 'closure is' : 'closures are'} reported to ${en}${all ? ':' : ', including'} ${names}.`,
+    hi: `${hi} हाल में ${count} ${one ? 'सड़क बंद दर्ज है' : 'सड़कें बंद दर्ज हैं'}${all ? ':' : ', जिनमें'} ${names}।`,
+  };
+}
+
+/** Says neither "closed" nor "open": PWD has not updated these, so nobody here knows. */
+function olderSentence(outdated: number): Localised {
+  if (outdated === 0) return same('');
+  const count = formatCount(outdated);
+  return outdated === 1
+    ? {
+        en: ' PWD also lists 1 older report it has not updated; that road may have reopened or may still be blocked.',
+        hi: ' PWD की सूची में 1 पुरानी सूचना भी है जो अपडेट नहीं हुई; वह सड़क खुल चुकी हो सकती है या अब भी बंद हो सकती है।',
+      }
+    : {
+        en: ` PWD also lists ${count} older reports it has not updated; those roads may have reopened or may still be blocked.`,
+        hi: ` PWD की सूची में ${count} पुरानी सूचनाएं भी हैं जो अपडेट नहीं हुईं; वे सड़कें खुल चुकी हो सकती हैं या अब भी बंद हो सकती हैं।`,
+      };
+}
+
+/** The same split as one short line, for the travel check. */
+function roadsSignal(current: number, outdated: number): Localised {
+  const now: Localised =
+    current === 0
+      ? { en: 'no recent closures reported to PWD', hi: 'PWD को हाल में कोई बंद सड़क दर्ज नहीं' }
+      : {
+          en: `${formatCount(current)} recent ${current === 1 ? 'closure' : 'closures'} reported to PWD`,
+          hi: `PWD को हाल में ${formatCount(current)} बंद ${current === 1 ? 'सड़क' : 'सड़कें'} दर्ज`,
+        };
+  if (outdated === 0) return now;
+  const count = formatCount(outdated);
+  return {
+    en: `${now.en}, and ${count} older ${outdated === 1 ? 'report' : 'reports'} PWD has not updated`,
+    hi: `${now.hi}, और ${count} पुरानी ${outdated === 1 ? 'सूचना' : 'सूचनाएं'} जो PWD ने अपडेट नहीं कीं`,
   };
 }
 
@@ -40,25 +99,40 @@ function roadsResolver(scope: 'state' | 'district'): Resolver {
         ),
       );
     }
-    const closed = report.value.closures;
-    if (closed.length === 0) return ok(empty(base));
+    if (report.value.closures.length === 0) return ok(empty(base));
+
+    const { current, outdated } = splitClosures(report.value.closures, now);
+    const source = {
+      department: same(report.value.source.department),
+      url: report.value.source.url,
+    };
+    const facts: Fact[] = current.slice(0, 3).map((closure) => ({
+      label: same(closure.district?.name ?? closure.roadType ?? 'Road'),
+      value: closure.roadName,
+      vintage: closure.closedAt,
+      source,
+    }));
+    if (outdated.length > 0) {
+      facts.push({
+        label: {
+          en: 'Older reports, not updated by PWD',
+          hi: 'पुरानी सूचनाएं, PWD ने अपडेट नहीं कीं',
+        },
+        value: formatCount(outdated.length),
+        vintage: report.value.checkedAt,
+        source,
+      });
+    }
 
     return ok({
       status: 'ok',
       slots: {
         ...base,
-        count: formatCount(closed.length),
-        roads: closed
-          .slice(0, 3)
-          .map((c) => c.roadName)
-          .join('; '),
+        closures: closuresSentence(current, scope === 'district' ? (district?.name ?? null) : null),
+        older: olderSentence(outdated.length),
+        signal: roadsSignal(current.length, outdated.length),
       },
-      facts: closed.slice(0, 3).map((closure) => ({
-        label: same(closure.district?.name ?? closure.roadType ?? 'Road'),
-        value: closure.roadName,
-        vintage: closure.closedAt,
-        source: { department: same(report.value.source.department), url: report.value.source.url },
-      })),
+      facts,
     });
   };
 }
@@ -119,7 +193,6 @@ export const travelCheck: Resolver = async ({ district }, now) => {
   const temp = text(w.slots.temperature);
   const condition = text(w.slots.condition);
   const fireCount = text(f.slots.count);
-  const roadCount = text(r.slots.count);
 
   return ok({
     status: 'ok',
@@ -150,10 +223,7 @@ export const travelCheck: Resolver = async ({ district }, now) => {
       ),
       roads: line(
         r.status,
-        {
-          en: `${roadCount.en} closures reported to PWD`,
-          hi: `PWD को ${roadCount.hi} बंद सड़कें दर्ज`,
-        },
+        text(r.slots.signal),
         { en: 'no closures reported to PWD', hi: 'PWD को कोई बंद सड़क दर्ज नहीं' },
         { en: 'not shown in the app yet', hi: 'ऐप में अभी उपलब्ध नहीं' },
       ),

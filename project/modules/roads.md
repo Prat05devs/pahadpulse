@@ -77,7 +77,7 @@ status feed at all, and claiming `open` for an unmonitored road is the dangerous
 | RD-5 | Every status carries its reporting authority and report time. "Closed" without a timestamp is worthless during an incident. |
 | RD-6 | Closure notes are stored in their source language with `language`, never translated (as ALR-2). |
 | RD-7 | `expected_clear_at` is displayed as an authority's estimate, explicitly attributed, never as a promise. |
-| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Older reports, not updated by PWD", never hidden and never as a clear road. Applied in `closures.ts` on web and mobile. |
+| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Older reports, not updated by PWD", never hidden and never as a clear road. Applied in `closures.ts` on web and mobile, and by `splitClosures` in the API's `road-closure.model.ts` for Ask Pahad Pulse. |
 
 ### Permissions
 

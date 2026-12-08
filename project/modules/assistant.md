@@ -44,7 +44,7 @@ answer, it says so and offers the questions it can answer.
 | hydromet | `observation.controller.getAreaWeather`, `getAreaAirQuality`, `getAllDistrictAirQuality` |
 | seismic | `seismic.controller.getRecentSeismic` |
 | wildfire | `map.controller.getFireFeatures` |
-| roads | `road.controller.listRoadClosures` |
+| roads | `road.controller.listRoadClosures`, split into recent closures and old un-updated reports (RD-8) |
 | tourism | `destination.controller.listPilgrimArrivals` |
 | connectivity | `network.controller.listStateNetwork`, `getAreaNetwork` |
 | governance | `governance.controller.listBudgetYears`, `getBudget` |
