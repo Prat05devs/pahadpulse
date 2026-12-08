@@ -15,7 +15,7 @@ import {
 import { SEVERITY_KEY } from '@/components/molecules';
 import { useAreaAlerts } from '@/features/alerts';
 import { useDistricts } from '@/features/areas';
-import { closureCounts, useRoadClosures } from '@/features/roads';
+import { closureCounts, splitClosures, useRoadClosures } from '@/features/roads';
 import { CONDITION_ICONS, useAreaWeather } from '@/features/weather';
 import { useT } from '@/i18n';
 import { formatNumber, formatTime, localise } from '@/lib/format';
@@ -90,7 +90,9 @@ function FollowedDistrictCard({ slug }: { slug: string }) {
   const condition = weather.data?.condition;
   const rainfall = weather.data?.rainfall;
   const roadCounts = roads.data?.available ? closureCounts(roads.data) : null;
-  const firstClosed = roads.data?.closures[0];
+  const firstClosed = roads.data
+    ? splitClosures(roads.data).current.find((closure) => closure.status !== 'partially_opened')
+    : undefined;
 
   const weatherLine = temperature
     ? [
@@ -127,12 +129,20 @@ function FollowedDistrictCard({ slug }: { slug: string }) {
             title: t('today.district.roadsClosed', { count: roadCounts.closed }),
             caption: firstClosed?.roadName ?? ' ',
           }
-        : {
-            icon: 'checkmark-circle',
-            tone: 'success',
-            title: t('today.district.roadsClear'),
-            caption: roads.data?.checkedAt ? formatTime(roads.data.checkedAt) : ' ',
-          };
+        : roadCounts.outdated > 0
+          ? {
+              // Not a green tick: these roads may still be blocked.
+              icon: 'hourglass-outline',
+              tone: 'textMuted',
+              title: t('today.district.roadsOutdated', { count: roadCounts.outdated }),
+              caption: t('home.signal.roads.helpline'),
+            }
+          : {
+              icon: 'checkmark-circle',
+              tone: 'success',
+              title: t('today.district.roadsClear'),
+              caption: roads.data?.checkedAt ? formatTime(roads.data.checkedAt) : ' ',
+            };
 
   const warning = alerts.data
     ? severity

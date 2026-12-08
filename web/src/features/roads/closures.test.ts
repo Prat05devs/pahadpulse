@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { closureCounts, durationSince, roadTypeLabel, unavailableMessage } from './closures';
+import {
+  closureCounts,
+  durationSince,
+  roadTypeLabel,
+  splitClosures,
+  unavailableMessage,
+} from './closures';
 import type { RoadClosure, RoadClosuresReport } from './schemas';
 
 const closure = (overrides: Partial<RoadClosure>): RoadClosure => ({
@@ -62,6 +68,23 @@ describe('road closure presentation', () => {
         recentlyReopened: [closure({ id: 4, status: 'open' })],
       })
     );
-    expect(counts).toEqual({ closed: 2, partiallyOpen: 1, highways: 2, reopened: 1 });
+    expect(counts).toEqual({ closed: 2, partiallyOpen: 1, highways: 2, reopened: 1, outdated: 0 });
+  });
+
+  it('keeps old reports PWD never updated out of "closed now", without dropping them', () => {
+    const now = new Date('2026-12-08T12:00:00Z');
+    const old = '2026-10-03T04:38:00.000Z';
+    const listed = report({
+      closures: [
+        closure({ id: 1, closedAt: '2026-12-05T04:00:00.000Z', estimatePassed: true }),
+        closure({ id: 2, closedAt: old, expectedOpenAt: '2026-12-31T00:00:00.000Z' }),
+        closure({ id: 3, closedAt: old, estimatePassed: true, roadType: 'NH' }),
+        closure({ id: 4, closedAt: old, expectedOpenAt: null }),
+      ],
+    });
+    const { current, outdated } = splitClosures(listed, now);
+    expect(current.map((c) => c.id)).toEqual([1, 2]);
+    expect(outdated.map((c) => c.id)).toEqual([3, 4]);
+    expect(closureCounts(listed, now)).toMatchObject({ closed: 2, highways: 0, outdated: 2 });
   });
 });

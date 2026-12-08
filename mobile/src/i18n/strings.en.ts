@@ -283,6 +283,7 @@ export const en = {
   'today.district.roads': 'Road status',
   'today.district.roadsClosed': 'Roads closed: {count}',
   'today.district.roadsClear': 'No closures reported',
+  'today.district.roadsOutdated': 'Older road reports: {count}',
   'today.district.open': 'Open {name}',
   'today.trust.title': 'Every figure shows its source',
   'today.trust.refresh': 'Refresh',
@@ -596,6 +597,11 @@ export const en = {
   'closures.pwdDashboard': 'PWD closure dashboard',
   'closures.call': 'Call {number}',
   'closures.none': 'No closures are currently reported to PWD for {scope}.',
+  'closures.noneRecent':
+    'No recent closures are reported to PWD for {scope}. See the older reports below.',
+  'closures.outdated': 'Older reports, not updated by PWD ({count})',
+  'closures.outdated.body':
+    'PWD still lists these roads as closed or partly open, but the reports are over a week old and have no reopening date ahead. They may have reopened. Call {number} to confirm before you travel.',
   'closures.none.body':
     'Not every road is monitored, and a road can be blocked before it is reported. Call {number} before travelling on remote routes.',
   'closures.seeAll': 'See all {count} closures',

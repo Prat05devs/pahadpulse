@@ -126,7 +126,7 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
     : undefined;
   const districtName = districtOptions.find(([slug]) => slug === district)?.[1];
   const visible = report?.available ? filterReport(report, district, type) : report;
-  const counts = report?.available ? closureCounts(report) : null;
+  const counts = report?.available ? closureCounts(report, now) : null;
   const attribution = network?.national[0]?.provenance ?? network?.state[0]?.provenance ?? null;
 
   return (
@@ -209,6 +209,9 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
               {report?.checkedAt ? (
                 <p className="col-span-2 text-xs text-muted-foreground lg:col-span-4">
                   As reported to PWD Uttarakhand, checked {formatIst(report.checkedAt)} IST.
+                  {counts.outdated > 0
+                    ? ` Not counted: ${counts.outdated} older ${counts.outdated === 1 ? 'report' : 'reports'} PWD has not updated, listed separately below.`
+                    : ''}
                 </p>
               ) : null}
             </section>

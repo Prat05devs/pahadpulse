@@ -89,6 +89,7 @@ export async function fetchLiveCounters(): Promise<LiveCounters> {
       closed: roadCounts?.closed ?? 0,
       highways: roadCounts?.highways ?? 0,
       reopened: roadCounts?.reopened ?? 0,
+      outdated: roadCounts?.outdated ?? 0,
       checkedAt: roads?.checkedAt ?? null,
     },
   };

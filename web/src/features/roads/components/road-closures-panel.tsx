@@ -6,6 +6,7 @@ import {
   ExternalLink,
   MapPin,
   Phone,
+  History,
   RotateCcw,
   TriangleAlert,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
   durationSince,
   formatIst,
   roadTypeLabel,
+  splitClosures,
   unavailableMessage,
 } from '../closures';
 import type { RoadClosure, RoadClosuresReport } from '../schemas';
@@ -112,7 +114,8 @@ function ClosureCard({
  * The rules it keeps: an unavailable or failed report is never rendered as "no closures"
  * (RD-1); a closure always shows when PWD said it closed and when we last checked; a division's
  * reopening estimate is theirs, flagged once it has passed (RD-7); and roads that reopened in
- * the last day are listed, so someone who saw a closure earlier sees it clear.
+ * the last day are listed, so someone who saw a closure earlier sees it clear. Reports PWD has
+ * left un-updated sit collapsed under their own heading (RD-8).
  */
 export function RoadClosuresPanel({
   report,
@@ -159,12 +162,13 @@ export function RoadClosuresPanel({
     );
   }
 
-  const shown = limit === undefined ? report.closures : report.closures.slice(0, limit);
-  const hidden = report.closures.length - shown.length;
+  const { current, outdated } = splitClosures(report, now);
+  const shown = limit === undefined ? current : current.slice(0, limit);
+  const hidden = current.length - shown.length;
 
   return (
     <div className="space-y-4">
-      {report.closures.length === 0 ? (
+      {current.length === 0 ? (
         <div className="flex gap-3 rounded-2xl border border-border bg-surface p-4 text-sm">
           <CheckCircle2
             className="mt-0.5 size-5 shrink-0 text-muted-foreground"
@@ -172,7 +176,9 @@ export function RoadClosuresPanel({
           />
           <div>
             <p className="font-semibold">
-              No closures are currently reported to PWD for {scopeLabel}.
+              {outdated.length === 0
+                ? `No closures are currently reported to PWD for ${scopeLabel}.`
+                : `No recent closures are reported to PWD for ${scopeLabel}. See the older reports below.`}
             </p>
             <p className="mt-1 text-muted-foreground">
               Not every road is monitored, and a road can be blocked before it is reported. Call{' '}
@@ -193,8 +199,34 @@ export function RoadClosuresPanel({
           href={moreHref}
           className="inline-flex text-sm font-semibold text-accent hover:underline"
         >
-          See all {report.closures.length} closures
+          See all {current.length} closures
         </Link>
+      ) : null}
+
+      {outdated.length > 0 ? (
+        <details className="rounded-2xl border border-border bg-muted/50 text-sm">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+            <History className="size-4 shrink-0" aria-hidden="true" />
+            Older reports, not updated by PWD ({outdated.length})
+          </summary>
+          <div className="space-y-3 border-t border-border p-4">
+            <p className="text-muted-foreground">
+              PWD still lists these roads as closed or partly open, but the reports are over a week
+              old and have no reopening date ahead. They may have reopened. Call {PWD_HELPLINE} to
+              confirm before you travel.
+            </p>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {outdated.map((closure) => (
+                <ClosureCard
+                  key={closure.id}
+                  closure={closure}
+                  now={now}
+                  showDistrict={showDistrict}
+                />
+              ))}
+            </ul>
+          </div>
+        </details>
       ) : null}
 
       {report.recentlyReopened.length > 0 ? (

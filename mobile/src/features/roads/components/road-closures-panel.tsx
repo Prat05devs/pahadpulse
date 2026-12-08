@@ -22,6 +22,7 @@ import {
   STATUS_LABEL,
   durationSince,
   roadTypeLabel,
+  splitClosures,
   unavailableMessage,
 } from '../closures';
 import type { RoadClosure, RoadClosuresReport } from '../schemas';
@@ -117,7 +118,8 @@ function ClosureRow({
  * The rules it keeps, same as the web panel: an unavailable or failed report is never rendered
  * as "no closures"; a closure always shows when PWD said it closed; a division's reopening
  * estimate is theirs, flagged once it has passed; and roads that reopened in the last day are
- * listed, so someone who saw a closure earlier sees it clear.
+ * listed, so someone who saw a closure earlier sees it clear. Reports PWD has left un-updated
+ * sit collapsed under their own heading (RD-8).
  */
 export function RoadClosuresPanel({
   report,
@@ -128,6 +130,7 @@ export function RoadClosuresPanel({
 }: RoadClosuresPanelProps) {
   const t = useT();
   const [showReopened, setShowReopened] = useState(false);
+  const [showOutdated, setShowOutdated] = useState(false);
   const now = new Date();
   const dashboardUrl = report?.source.url ?? PWD_DASHBOARD_URL;
 
@@ -165,17 +168,22 @@ export function RoadClosuresPanel({
     );
   }
 
-  const shown = limit === undefined ? report.closures : report.closures.slice(0, limit);
-  const hidden = report.closures.length - shown.length;
+  const { current, outdated } = splitClosures(report, now);
+  const shown = limit === undefined ? current : current.slice(0, limit);
+  const hidden = current.length - shown.length;
 
   return (
     <VStack gap="sm">
-      {report.closures.length === 0 ? (
+      {current.length === 0 ? (
         <Card tone="muted" elevation="none">
           <HStack gap="sm" align="flex-start">
             <Icon name="checkmark-circle-outline" tone="textMuted" />
             <VStack gap="xxs" grow>
-              <Text variant="bodyStrong">{t('closures.none', { scope: scopeLabel })}</Text>
+              <Text variant="bodyStrong">
+                {t(outdated.length === 0 ? 'closures.none' : 'closures.noneRecent', {
+                  scope: scopeLabel,
+                })}
+              </Text>
               <Text variant="caption" color="textMuted">
                 {t('closures.none.body', { number: PWD_HELPLINE })}
               </Text>
@@ -196,9 +204,40 @@ export function RoadClosuresPanel({
       {hidden > 0 && onSeeAll ? (
         <Pressable onPress={onSeeAll} style={{ minHeight: 0, alignSelf: 'flex-start' }}>
           <Text variant="bodyStrong" color="primary">
-            {t('closures.seeAll', { count: report.closures.length })}
+            {t('closures.seeAll', { count: current.length })}
           </Text>
         </Pressable>
+      ) : null}
+
+      {outdated.length > 0 ? (
+        <Card tone="muted" elevation="none" padding="md">
+          <Pressable
+            onPress={() => setShowOutdated((open) => !open)}
+            accessibilityState={{ expanded: showOutdated }}
+            style={{ minHeight: 0 }}
+          >
+            <HStack gap="sm" align="center">
+              <Icon name="hourglass-outline" tone="textMuted" />
+              <Text variant="bodyStrong" style={{ flex: 1 }}>
+                {t('closures.outdated', { count: outdated.length })}
+              </Text>
+              <Icon name={showOutdated ? 'chevron-up' : 'chevron-down'} tone="textMuted" />
+            </HStack>
+          </Pressable>
+          {showOutdated ? (
+            <VStack gap="md" style={{ marginTop: 12 }}>
+              <Text variant="caption" color="textMuted">
+                {t('closures.outdated.body', { number: PWD_HELPLINE })}
+              </Text>
+              {outdated.map((closure) => (
+                <VStack key={closure.id} gap="md">
+                  <Divider />
+                  <ClosureRow closure={closure} now={now} showDistrict={showDistrict} />
+                </VStack>
+              ))}
+            </VStack>
+          ) : null}
+        </Card>
       ) : null}
 
       {report.recentlyReopened.length > 0 ? (

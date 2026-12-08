@@ -38,7 +38,7 @@ const report: RoadClosuresReport = {
       district: { slug: 'pithoragarh', name: 'Pithoragarh' },
       status: 'closed',
       closedAt: '2026-11-05T00:23:00.000Z',
-      expectedOpenAt: null,
+      expectedOpenAt: '2099-01-01T00:00:00.000Z',
       estimatePassed: false,
       statusSeenAt: '2026-11-09T10:39:13.000Z',
     },

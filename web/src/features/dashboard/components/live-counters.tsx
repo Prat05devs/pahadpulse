@@ -117,7 +117,7 @@ export function LiveCounters({ data, loading }: LiveCountersProps) {
           ? 'Awaiting PWD permission'
           : 'Check PWD or call 1364',
       context: data.roadClosures.available
-        ? `${data.roadClosures.highways} on highways · ${data.roadClosures.reopened} reopened in the last 24 h`
+        ? `${data.roadClosures.highways} on highways · ${data.roadClosures.reopened} reopened in the last 24 h${data.roadClosures.outdated > 0 ? ` · ${data.roadClosures.outdated} older report${data.roadClosures.outdated === 1 ? '' : 's'} not updated` : ''}`
         : 'Closures reported to PWD appear here once they can be shown — never as a guessed zero',
       href: '/roads#closures',
       linkLabel: 'Road closures',

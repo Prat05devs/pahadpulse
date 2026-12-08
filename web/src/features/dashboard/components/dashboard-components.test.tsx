@@ -27,6 +27,7 @@ describe('dashboard overview components', () => {
             closed: 0,
             highways: 0,
             reopened: 0,
+            outdated: 0,
             checkedAt: null,
           },
         }}

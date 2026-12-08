@@ -65,13 +65,36 @@ export function unavailableMessage(report: RoadClosuresReport): { title: string;
   }
 }
 
-/** Counts for summary tiles. Only meaningful when the report is available. */
-export function closureCounts(report: RoadClosuresReport) {
+/** How long a closure counts as current once there is no reopening date ahead of it. */
+const CURRENT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Splits what PWD lists as not open into closures to present as current and old reports.
+ *
+ * PWD's divisions often never close a report: in December 2026, 18 of 19 "closed" roads were
+ * past their own reopening date, some by months. A closure is current if it began in the last
+ * week or its reopening estimate is still ahead. The rest may have reopened or may still be
+ * blocked, so they are shown apart and labelled, never dropped and never counted as "closed
+ * now" (RD-8).
+ */
+export function splitClosures(report: RoadClosuresReport, now: Date = new Date()) {
+  const isCurrent = (closure: RoadClosure) =>
+    now.getTime() - new Date(closure.closedAt).getTime() <= CURRENT_FOR_MS ||
+    (closure.expectedOpenAt !== null && !closure.estimatePassed);
   return {
-    closed: report.closures.filter((c) => c.status === 'closed' || c.status === 'partially_closed')
-      .length,
-    partiallyOpen: report.closures.filter((c) => c.status === 'partially_opened').length,
-    highways: report.closures.filter((c) => c.roadType === 'NH' || c.roadType === 'SH').length,
+    current: report.closures.filter(isCurrent),
+    outdated: report.closures.filter((closure) => !isCurrent(closure)),
+  };
+}
+
+/** Counts for summary tiles. Only meaningful when the report is available. */
+export function closureCounts(report: RoadClosuresReport, now: Date = new Date()) {
+  const { current, outdated } = splitClosures(report, now);
+  return {
+    closed: current.filter((c) => c.status === 'closed' || c.status === 'partially_closed').length,
+    partiallyOpen: current.filter((c) => c.status === 'partially_opened').length,
+    highways: current.filter((c) => c.roadType === 'NH' || c.roadType === 'SH').length,
     reopened: report.recentlyReopened.length,
+    outdated: outdated.length,
   };
 }
