@@ -5,6 +5,7 @@ import { LoadingState, QueryBoundary } from '@/components/molecules';
 import { STATE_SLUG } from '@/config/constants';
 import { useAreaIndicators } from '@/features/indicators';
 import { useT, type TranslationKey } from '@/i18n';
+import { openExternal } from '@/lib/external-link';
 import { formatDate, formatNumber, localise } from '@/lib/format';
 import { shouldStackCardGrid } from '@/lib/layout';
 import { useLanguage } from '@/stores';
@@ -47,6 +48,33 @@ function GlanceNote({ indicatorKey }: { indicatorKey: string }) {
   return (
     <Text variant="footnote" color="textMuted">
       {t(note)}
+    </Text>
+  );
+}
+
+/** The publisher's name opens the publisher's page, where the registry has one. */
+function GlanceSource({
+  vintage,
+  department,
+  url,
+}: {
+  vintage: string;
+  department: string;
+  url: string | null;
+}) {
+  return (
+    <Text
+      variant="footnote"
+      color="textMuted"
+      numberOfLines={2}
+      {...(url
+        ? { accessibilityRole: 'link' as const, onPress: () => void openExternal(url) }
+        : {})}
+    >
+      {formatDate(vintage)} ·{' '}
+      <Text variant="footnote" color={url ? 'primary' : 'textMuted'}>
+        {department}
+      </Text>
     </Text>
   );
 }
@@ -106,12 +134,15 @@ export function StateGlance() {
                     {formatNumber(entry.value, entry.indicator.decimals)}
                     {unitSuffix(entry.indicator.unit)}
                   </Text>
-                  <Text variant="footnote" color="textMuted" numberOfLines={2}>
-                    {formatDate(entry.vintage)} ·{' '}
-                    {entry.provenance?.department
-                      ? localise(entry.provenance.department, language)
-                      : t('common.sourceNotRecorded')}
-                  </Text>
+                  <GlanceSource
+                    vintage={entry.vintage}
+                    department={
+                      entry.provenance
+                        ? localise(entry.provenance.department, language)
+                        : t('common.sourceNotRecorded')
+                    }
+                    url={entry.provenance?.url ?? null}
+                  />
                   <GlanceNote indicatorKey={entry.indicator.key} />
                 </View>
               ))}

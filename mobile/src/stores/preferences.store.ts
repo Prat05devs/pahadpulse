@@ -23,6 +23,23 @@ import { STORAGE_KEYS } from '@/lib/storage';
 export type Language = 'en' | 'hi';
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+/** What a reader may switch on or off. Severe warnings are not here: everyone gets those. */
+export const NOTIFICATION_TOPICS = ['warnings', 'roads', 'earthquakes', 'fires'] as const;
+export type NotificationTopic = (typeof NOTIFICATION_TOPICS)[number];
+
+/** All of Uttarakhand, or only the districts the reader follows. */
+export type NotificationScope = 'state' | 'followed';
+
+/** A journey the reader asked to be briefed about before leaving. */
+export type SavedTrip = {
+  /** Guide place or district slug, as in `/trip-check?to=`. */
+  destination: string;
+  name: string;
+  district: string;
+  /** ISO instant. */
+  departsAt: string;
+};
+
 type PreferencesState = {
   language: Language;
   themeMode: ThemeMode;
@@ -38,12 +55,19 @@ type PreferencesState = {
    * cold start while registration is in flight.
    */
   notificationsEnabled: boolean;
+  notificationTopics: NotificationTopic[];
+  notificationScope: NotificationScope;
+  trips: SavedTrip[];
 
   setLanguage: (language: Language) => void;
   setThemeMode: (mode: ThemeMode) => void;
   toggleSavedDistrict: (slug: string) => void;
   markIntroSeen: () => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  toggleNotificationTopic: (topic: NotificationTopic) => void;
+  setNotificationScope: (scope: NotificationScope) => void;
+  addTrip: (trip: SavedTrip) => void;
+  removeTrip: (trip: SavedTrip) => void;
   reset: () => void;
 };
 
@@ -59,7 +83,14 @@ const INITIAL = {
   savedDistricts: [] as string[],
   hasSeenIntro: false,
   notificationsEnabled: false,
+  notificationTopics: [...NOTIFICATION_TOPICS] as NotificationTopic[],
+  notificationScope: 'state' as NotificationScope,
+  trips: [] as SavedTrip[],
 };
+
+export function isSameTrip(a: SavedTrip, b: SavedTrip): boolean {
+  return a.destination === b.destination && a.departsAt === b.departsAt;
+}
 
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
@@ -81,6 +112,26 @@ export const usePreferencesStore = create<PreferencesState>()(
 
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
 
+      toggleNotificationTopic: (topic) =>
+        set((state) => ({
+          notificationTopics: NOTIFICATION_TOPICS.filter(
+            (candidate) =>
+              state.notificationTopics.includes(candidate) !== (candidate === topic)
+          ),
+        })),
+
+      setNotificationScope: (notificationScope) => set({ notificationScope }),
+
+      addTrip: (trip) =>
+        set((state) => ({
+          trips: [...state.trips.filter((saved) => !isSameTrip(saved, trip)), trip].sort(
+            (a, b) => a.departsAt.localeCompare(b.departsAt)
+          ),
+        })),
+
+      removeTrip: (trip) =>
+        set((state) => ({ trips: state.trips.filter((saved) => !isSameTrip(saved, trip)) })),
+
       reset: () => set(INITIAL),
     }),
     {
@@ -97,6 +148,9 @@ export const usePreferencesStore = create<PreferencesState>()(
         savedDistricts: state.savedDistricts,
         hasSeenIntro: state.hasSeenIntro,
         notificationsEnabled: state.notificationsEnabled,
+        notificationTopics: state.notificationTopics,
+        notificationScope: state.notificationScope,
+        trips: state.trips,
       }),
     }
   )

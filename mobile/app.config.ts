@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import {
   withAppBuildGradle,
@@ -38,6 +40,14 @@ const EAS_PROJECT_ID =
 
 /** Accessible interface blue derived from the logo. Keep in step with `src/theme/tokens.ts`. */
 const BRAND_BLUE = '#0045A6';
+
+/**
+ * Firebase's public identifiers for the Android app, downloaded from the Firebase console.
+ * Without them Android cannot issue a push token: every release up to the 1.0.2 (9) of
+ * 5 December lacked the file, and turning notifications on always failed. A production build
+ * now stops instead (`withAndroidReleaseSigning`). `ANDROID_FIREBASE_FILE` points elsewhere.
+ */
+const FIREBASE_FILE = process.env.ANDROID_FIREBASE_FILE ?? './google-services.json';
 
 /**
  * The public endpoints each variant talks to.
@@ -405,6 +415,9 @@ const withAndroidReleaseSigning: ConfigPlugin = (config) =>
     if (gradle.language !== 'groovy') {
       throw new Error(`Expected a Groovy build.gradle, found ${gradle.language}.`);
     }
+    if (VARIANT === 'production' && config.android?.googleServicesFile === undefined) {
+      throw new Error(`${FIREBASE_FILE} is missing. See PUSH_NOTIFICATIONS_SETUP.md.`);
+    }
 
     const debugSigningBlock = `            keyPassword 'android'
         }`;
@@ -483,6 +496,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
                  * hit exactly this and had to rebuild. `versionName` comes from `version` above.
                  */
                 versionCode: 9,
+                ...(existsSync(FIREBASE_FILE) ? { googleServicesFile: FIREBASE_FILE } : {}),
                 predictiveBackGestureEnabled: false,
                 adaptiveIcon: {
                   backgroundColor: '#FAF8FF',

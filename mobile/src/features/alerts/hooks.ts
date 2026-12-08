@@ -12,11 +12,9 @@ import {
 } from './services';
 
 /**
- * Alerts are safety information, so every hook here uses the `live` staleness window.
- *
- * A cached weather warning that has since been cancelled is worse than no warning at all,
- * which is why this is the one feature that refetches aggressively rather than trusting the
- * offline cache.
+ * Alerts are safety information: re-read whenever a screen opens, and while one is open as soon
+ * as `LiveRefresh` sees that something changed. A cached warning that has since been cancelled
+ * is worse than no warning at all.
  */
 
 export function useActiveAlerts(filters?: AlertFilters) {

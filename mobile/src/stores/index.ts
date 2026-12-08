@@ -10,6 +10,11 @@ export {
   useIsDistrictSaved,
   useHasSeenIntro,
   usePreferencesHydrated,
+  isSameTrip,
+  NOTIFICATION_TOPICS,
   type Language,
   type ThemeMode,
+  type NotificationScope,
+  type NotificationTopic,
+  type SavedTrip,
 } from './preferences.store';

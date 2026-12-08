@@ -1,180 +1,56 @@
-# Push notifications — Android and iOS activation
+# Push notifications: one-time setup
 
-The application code is already complete for both platforms. It requests permission only after
-an explicit user action, obtains an Expo push token, registers it with `POST /api/devices`, opens
-the matching alert when a notification is tapped, removes registrations when a user opts out,
-and retries token rotation safely. The backend dispatches eligible new alerts every five minutes
-and checks Expo delivery receipts.
+The code is complete on both sides (`project/modules/notifications.md`). Android delivery has
+never worked, because no Android build up to the 1.0.2 (9) of 5 December contained Firebase's app
+file. A production Android build now stops without it.
 
-What remains is account and credential setup. Credentials are intentionally not committed.
+Use a Google account that belongs to the company, not a person. If the project is handed over
+later, add the new owner to this same Firebase project. Never create a second one: every phone
+would then need an app update before it got notifications again.
 
-## Cost reality
+## 1. Firebase (Android)
 
-| Part | Cost | Constraint |
-| --- | --- | --- |
-| Expo Push Service | No charge | 600 notifications/second/project limit |
-| Firebase Cloud Messaging | No charge | Firebase project and FCM V1 credentials required |
-| Apple Push Notification service | No per-message charge | Production credentials require Apple Developer Program membership |
-| Apple Developer Program | US$99/year or local equivalent | Already required to distribute the iOS app; push adds no extra fee |
-| EAS cloud builds | Optional | Keep using local Xcode and Gradle builds to avoid cloud-build charges |
-| Existing Render web service | Free-plan eligible | Sleeps after 15 idle minutes; no production SLA |
-| Existing Supabase database | Free within quota | Monitor the 500 MB database and 5 GB egress limits |
-| cron-job.org health request | No charge | Best-effort external service; enable failure emails |
+1. <https://console.firebase.google.com> → **Create a project** → name it `Pahad Pulse`. Turn
+   **Google Analytics off**: the privacy policy says the app has no analytics.
+2. **Add app → Android**. Package name: `in.pahadpulse.app`. Leave the SHA-1 empty.
+3. Download `google-services.json` and put it at `mobile/google-services.json`. It holds public
+   identifiers, not a secret. Skip the remaining steps Firebase shows.
+4. **Project settings → Service accounts → Generate new private key.** This file **is a secret**:
+   never put it in the repository, chat or email.
 
-Therefore Android push can have zero service cost. iOS push has zero additional messaging cost,
-but it cannot be called completely free because Apple requires the paid developer membership to
-issue production push credentials and distribute the app.
+## 2. Expo
 
-Official references:
+1. <https://expo.dev> → `wtsolutions5s-team` → `wt-it-solutions` → **Credentials → Android →
+   `in.pahadpulse.app`**.
+2. **FCM V1 service account key → Add** → upload the private key from step 4 above.
+3. Delete the downloaded key, or keep it in the company's password manager.
 
-- [Expo push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/)
-- [Expo push pricing and limits](https://docs.expo.dev/push-notifications/faq/)
-- [Expo FCM V1 credentials](https://docs.expo.dev/push-notifications/fcm-credentials/)
-- [Firebase pricing](https://firebase.google.com/pricing)
-- [Apple Developer Program membership](https://developer.apple.com/programs/whats-included/)
-- [Render free-service limits](https://render.com/docs/free)
+## 3. Protect sending (recommended)
 
-## 1. Link the app to an Expo project
+On expo.dev, turn on **Enhanced security for push notifications** and create an access token. Put
+it in the API's `.env` on the server as `EXPO_ACCESS_TOKEN`, then deploy the API. Without it,
+anyone who learned a phone's token could send it a message that looks like ours.
 
-Use the Expo account that will own production credentials:
+Set the token on the server before turning the option on, or sending stops.
 
-```bash
-cd mobile
-npx eas-cli@latest login
-npx eas-cli@latest init
-```
+## 4. iOS
 
-Record the resulting project UUID. Add it to `mobile/.env` for local Xcode/Gradle builds:
+`npx eas-cli@latest credentials --platform ios` → `in.pahadpulse.app` → **Push Notifications** →
+generate or upload the APNs key.
 
-```dotenv
-EAS_PROJECT_ID=00000000-0000-0000-0000-000000000000
-```
+## 5. Check on a real phone
 
-Also add the same non-secret value as `EAS_PROJECT_ID` in the preview and production EAS
-environments if EAS Build is ever used. `app.config.ts` publishes it as
-`extra.eas.projectId`; the client deliberately refuses notification registration when it is
-missing.
+Install the new build, then:
 
-Verify the production config before building:
+1. **Settings → Notifications** → turn on → allow. The switch must stay on.
+2. At <https://expo.dev/notifications>, send a test to the phone's token with channel `alerts`.
+   Check it with the app open, in the background and closed. The token is the newest row of
+   `device_tokens` on the server.
+3. Turn notifications off. The row must be gone.
 
-```bash
-APP_VARIANT=production npx expo config --type public
-```
-
-The output must contain `extra.eas.projectId`, `ios.bundleIdentifier: in.pahadpulse.app`, and
-`android.package: in.pahadpulse.app`.
-
-## 2. Configure Android delivery with Firebase
-
-1. Create a Firebase project on the no-cost Spark plan.
-2. Add an Android application with package name `in.pahadpulse.app`.
-3. Download its `google-services.json` to `mobile/google-services.json`.
-4. Add this property to the existing `android` object in `mobile/app.config.ts`:
-
-   ```ts
-   googleServicesFile: './google-services.json',
-   ```
-
-5. In Firebase, open **Project settings → Service accounts**, generate a private key, and save
-   it outside this repository. This service-account JSON is secret and must never be committed.
-6. Upload that private key to Expo:
-
-   ```bash
-   cd mobile
-   npx eas-cli@latest credentials --platform android
-   ```
-
-   Select the production profile, then **Google Service Account → Manage your Google Service
-   Account Key for Push Notifications (FCM V1) → Upload a new service account key**.
-
-`google-services.json` contains the public Android project configuration and may be committed;
-the service-account private key must not be. If preview builds using
-`in.pahadpulse.app.preview` also need push, register that package as a second Firebase Android
-app and select its matching file at build time. Never use a file whose package name differs
-from the built application ID.
-
-## 3. Configure iOS delivery with APNs
-
-The existing `expo-notifications` config plugin adds the Push Notifications entitlement during
-prebuild. Do not add it manually in the generated Xcode project.
-
-```bash
-cd mobile
-npx eas-cli@latest credentials --platform ios
-```
-
-1. Select the production bundle ID `in.pahadpulse.app`.
-2. Select **Push Notifications** / **APNs key**.
-3. Generate a new key or upload the team's existing `.p8` key.
-4. Confirm the App ID has the Push Notifications capability.
-5. Refresh the provisioning profile if it predates that capability.
-
-An APNs key is team-wide and should be stored securely. Revoking it stops delivery for every
-app that uses it. A paid Apple Developer account is required for this step.
-
-## 4. Protect the Expo relay and activate the backend
-
-In the EAS dashboard for the project, enable enhanced push security and create an access token.
-Store it only in **Render → pahadpulse-api → Environment**:
-
-```dotenv
-EXPO_ACCESS_TOKEN=<the-project-access-token>
-```
-
-The backend already sends the matching `Authorization: Bearer ...` header. `render.yaml` already
-sets `SCHEDULER_ENABLED=true`, and each Render deploy runs the database migrations, including
-`device_tokens` and `push_notification_tickets`. Redeploy the API after adding the token.
-
-Because a free Render web service sleeps after 15 minutes without inbound traffic, configure a
-free cron-job.org request to:
-
-```text
-https://api.pahadpulse.live/health
-```
-
-Run it every 10 minutes and enable failure/recovery emails. This keeps the in-process five-minute
-notification job running on the current hobby setup, but it is best-effort rather than a
-production uptime guarantee.
-
-## 5. Rebuild both native apps
-
-Push credentials and native entitlements are build-time configuration. Existing installed
-builds do not gain push support remotely.
-
-```bash
-cd mobile
-
-APP_VARIANT=production \
-EXPO_PUBLIC_API_URL=https://api.pahadpulse.live/api \
-EXPO_PUBLIC_WEB_URL=https://www.pahadpulse.live \
-npx expo prebuild --clean
-```
-
-Then create a fresh signed Android release with Gradle and a fresh iOS archive with Xcode. Do
-not test remote push in Expo Go; current Expo SDKs require a development or standalone build.
-
-## 6. End-to-end verification
-
-Use physical Android and iPhone devices with the newly built apps:
-
-1. Open **More → Settings** and turn on warning notifications.
-2. Accept the operating-system permission prompt.
-3. Confirm the API registered both platforms:
-
-   ```sql
-   SELECT platform, language, disabled_at, updated_at
-   FROM device_tokens
-   ORDER BY updated_at DESC;
-   ```
-
-4. Send one harmless display test through Expo using each token. If enhanced security is on,
-   include `Authorization: Bearer <EXPO_ACCESS_TOKEN>`.
-5. Confirm delivery while the app is foregrounded, backgrounded, and terminated.
-6. Tap a real alert notification and confirm it opens `/alerts/<id>`.
-7. Turn notifications off in app settings and confirm the token row is deleted.
-8. Check Render logs for `alert notifications dispatched` and, after at least 15 minutes,
-   `push receipts reconciled`.
-
-If Android reports `MismatchSenderId`, the FCM service-account key and `google-services.json`
-come from different Firebase projects. If iOS reports `InvalidCredentials`, replace the APNs
-key in EAS and rebuild with a provisioning profile that includes Push Notifications.
+| Problem | Cause |
+| --- | --- |
+| "Could not turn on notifications" on every phone | the build has no, or the wrong, `google-services.json` |
+| `MismatchSenderId` in the API log | the key on Expo is from a different Firebase project |
+| `InvalidCredentials` in the API log | no FCM key (Android) or APNs key (iOS) on Expo |
+| Sent, but nothing appears on Android | the message names a channel the app does not create |

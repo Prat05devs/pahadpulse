@@ -137,9 +137,6 @@ export const en = {
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
   'settings.notifications': 'Notifications',
-  'settings.notifications.alerts': 'New alert notifications',
-  'settings.notifications.alerts.subtitle':
-    'Be told when a new public warning is published for Uttarakhand',
   'settings.notifications.on': 'On',
   'settings.notifications.off': 'Off',
   'settings.notifications.working': 'Working…',
@@ -159,15 +156,17 @@ export const en = {
   'settings.notifications.failedBody':
     'The phone could not register with Pahad Pulse. Check the connection and try again.',
   'settings.notifications.note':
-    'These mirror warnings published by SACHET / NDMA. Delivery cannot be guaranteed. A phone that is switched off or out of coverage will miss one. In an emergency, follow official channels and your district administration.',
+    'Warnings come from NDMA’s SACHET service and are passed on in the issuing authority’s own words. Pahad Pulse does not issue warnings itself. Delivery cannot be guaranteed: a phone that is off or out of coverage will miss one. In an emergency, follow official channels and your district administration.',
   'settings.yourData': 'Your data',
   'settings.followed': 'Followed districts',
-  'settings.followed.subtitle': 'Stored on this device only',
+  'settings.followed.subtitle':
+    'Kept on this phone. Sent with your notification choices if you limit notifications to them',
   'settings.reset': 'Reset preferences',
-  'settings.reset.subtitle': 'Clears language, theme, followed districts and notifications',
+  'settings.reset.subtitle':
+    'Clears language, theme, followed districts, notification choices and saved trips',
   'settings.reset.confirmTitle': 'Reset preferences?',
   'settings.reset.confirmBody':
-    'This clears your language, appearance and followed districts, and turns off alert notifications.',
+    'This clears your language, appearance, followed districts, notification choices and saved trips, and turns off notifications.',
   'settings.reset.cancel': 'Cancel',
   'settings.reset.confirm': 'Reset',
   'settings.about': 'About',
@@ -178,10 +177,11 @@ export const en = {
   'settings.privacy': 'Privacy policy',
   'settings.privacy.subtitle': 'How Pahad Pulse handles information',
   'settings.disclaimer':
-    'Pahad Pulse consolidates data published by Uttarakhand government departments. It does not author any figure. Where a source restricts redistribution, its data is shown in the app but not exported.',
+    'Pahad Pulse brings together data published by government departments and other public sources, and does not author any figure. Where a source restricts redistribution, its data is shown in the app but not exported. Pahad Pulse is an independent app and does not represent a government entity.',
   'settings.closeSettings': 'Close settings',
 
   /* ── Credits ────────────────────────────────────────────────────── */
+  'source.links': 'Where these figures come from',
   'credits.title': 'Data and technology',
   'credits.intro':
     'Every figure in this app is published by someone else, and this is who. Nothing here is authored by Pahad Pulse.',
@@ -205,9 +205,9 @@ export const en = {
   'credits.licence.bsd': 'BSD-3-Clause',
   'credits.licence.govIndia': 'Government of India',
   'credits.licence.nonCommercial': 'Free for non-commercial use',
-  'credits.disclaimer.title': 'An independent platform',
+  'credits.disclaimer.title': 'About this information',
   'credits.disclaimer.body':
-    'Pahad Pulse is not a government application. It is not affiliated with, endorsed by, or operated by the Government of Uttarakhand, the Government of India or any of their departments. Government information shown here remains the property of the department that published it, and every figure links to that department below.',
+    'Government information shown here remains the property of the department that published it, and each source is linked below. Pahad Pulse is an independent app and does not represent a government entity.',
   'credits.official.title': 'Official sources',
   'credits.official.subtitle': 'Every dataset, and the department that publishes it',
   'credits.official.loading': 'Loading the source registry…',
@@ -259,7 +259,7 @@ export const en = {
   'today.explore.roads': 'Roads',
   'today.explore.highways': 'Highways',
   'today.promise':
-    'Pahad Pulse does not author data. Every figure shows the department that published it, the date it describes, and how fresh it is.',
+    'Every figure shows the department that published it, the date it describes, and how fresh it is.',
 
   /* ── Today: header, location, urgent warning, following, trust ──── */
   'today.brandName': 'Pahad Pulse',
@@ -301,6 +301,73 @@ export const en = {
   'alertType.road': 'Road',
   'alertType.disaster': 'Disaster',
 
+  /* ── Notifications ──────────────────────────────────────────────── */
+  'settings.notifications.manage': 'Notifications',
+  'settings.notifications.manage.subtitle': 'Choose what this phone is told about, and where',
+  'notify.master': 'Notifications',
+  'notify.master.body': 'Get warnings and the updates you choose on this phone',
+  'notify.syncFailed':
+    'Your latest choices are saved on this phone but have not reached the notification service yet. They will be sent when you next open the app with a connection.',
+  'notify.always': 'Everyone gets these',
+  'notify.always.subtitle': 'Sent whenever notifications are on',
+  'notify.always.severe': 'Severe and extreme warnings',
+  'notify.always.severe.body':
+    'Extreme warnings from anywhere in Uttarakhand, and severe ones for the districts you choose below',
+  'notify.always.quake': 'Earthquakes of magnitude 5 or more',
+  'notify.always.quake.body': 'Recorded in or near Uttarakhand, after they happen',
+  'notify.choose': 'Choose what else you get',
+  'notify.choose.subtitle': 'Turn each one on or off',
+  'notify.topic.warnings': 'All other official warnings',
+  'notify.topic.warnings.body': 'Moderate and minor warnings, such as rain or lightning',
+  'notify.topic.roads': 'Highway closures',
+  'notify.topic.roads.body':
+    'National and State Highways newly reported closed to the Public Works Department',
+  'notify.topic.earthquakes': 'Smaller earthquakes',
+  'notify.topic.earthquakes.body': 'Magnitude 4 to 4.9, after they happen',
+  'notify.topic.fires': 'Satellite fire detections',
+  'notify.topic.fires.body':
+    'Heat seen by satellite, not confirmed on the ground. At most one a day for each district',
+  'notify.where': 'Where',
+  'notify.where.subtitle': 'Applies to warnings, highways and fires',
+  'notify.where.state': 'All Uttarakhand',
+  'notify.where.followed': 'Only my districts',
+  'notify.where.noneFollowed':
+    'Choose at least one district. Until you do, you get notifications for all of Uttarakhand.',
+  'notify.where.sameList': 'These are the districts you follow across the app.',
+  'notify.trips': 'Trip briefings',
+  'notify.trips.subtitle':
+    'Warnings, roads and weather for your destination, about an hour before you leave',
+  'notify.trips.leaves': 'Leaving {date}, {time}',
+  'notify.trips.removeLabel': 'Remove the briefing for {place}',
+  'notify.trips.add': 'Add a trip',
+  'notify.trips.add.body': 'Choose a place, a date and when you leave',
+  'notify.trip.title': 'Get a briefing before you leave',
+  'notify.trip.body':
+    'About an hour before you set out for {place}, this phone gets the warnings, road closures and weather for the district.',
+  'notify.trip.time': 'When do you leave?',
+  'notify.trip.timePlaceholder': 'Choose a time',
+  'notify.trip.save': 'Send me a briefing',
+  'notify.trip.savedTitle': 'Briefing set',
+  'notify.trip.savedBody':
+    'You leave at {time}. The briefing comes about an hour before, and warnings for this district are sent from the day before.',
+  'notify.trip.savedOff':
+    'Notifications are off, so this briefing will not be sent. Turn them on in Settings.',
+  'notify.trip.remove': 'Remove briefing',
+  'notify.trip.full':
+    'You already have {count} trips saved. Remove one in Notifications first.',
+  'notify.privacy':
+    'While notifications are on, your choices and saved trips are stored with this phone’s notification address, with no name or account. Turning notifications off deletes them from the server, and a trip is deleted a day after you leave.',
+  'notify.system': 'Sound and display settings',
+  'notify.channel.alerts': 'Severe warnings',
+  'notify.channel.warnings': 'Other official warnings',
+  'notify.channel.trips': 'Trip briefings',
+  'notify.channel.earthquakes': 'Earthquakes',
+  'notify.channel.roads': 'Highway closures',
+  'notify.channel.fires': 'Satellite fire detections',
+  'live.feedSilent.title': 'Warnings could not be checked recently',
+  'live.feedSilent.body':
+    'NDMA’s warning service has not answered for a while, so a new warning may be missing here. Check it directly before you travel.',
+
   /* ── Alerts ─────────────────────────────────────────────────────── */
   'alerts.inForce': '{count} in force',
   'alerts.savedActive': '{count} saved, in force when last checked',
@@ -317,7 +384,7 @@ export const en = {
   'alerts.directives.subtitle': 'Open a notice for instructions, affected areas and source.',
   'alerts.provenance.title': 'Civic provenance and authority',
   'alerts.provenance.body':
-    'Warnings mirror official public-safety feeds. Always follow the issuing authority and your district administration.',
+    'Warnings mirror official public-safety feeds. Pahad Pulse passes them on and does not issue them. Always follow the issuing authority and your district administration.',
 
   /* ── Districts ──────────────────────────────────────────────────── */
   'districts.search': 'Search {count} districts',
@@ -774,7 +841,7 @@ export const en = {
     'District average of phone speed tests. Trek routes, high passes and valleys can have no signal at all. Download offline maps and share your plan before you go.',
   'trip.help.title': 'Official help',
   'trip.disclaimer':
-    'Pahad Pulse organises public information and is not a government service. Always follow the latest instructions of the district administration, SDMA and the police.',
+    'Pahad Pulse organises public information and does not certify that a journey is safe. Always follow the latest instructions of the district administration, SDMA and the police.',
 
   /* ── Scheme finder ──────────────────────────────────────────────── */
   'nav.schemes': 'Scheme finder',
@@ -950,7 +1017,7 @@ export const en = {
   'welcome.next': 'Next',
   'welcome.why.title': 'Uttarakhand’s public signals, in one place',
   'welcome.why.body':
-    'Warnings, weather, roads and public data from a dozen government sources, gathered and explained with the source for every figure. Pahad Pulse is an independent app, not a government app.',
+    'Warnings, weather, roads and public data from a dozen government sources, gathered and explained with the source for every figure.',
   'welcome.why.warnings': 'Know about warnings first',
   'welcome.why.warnings.body':
     'IMD, SDMA and district warnings for where you are or where you are going, with an optional notification.',
@@ -979,7 +1046,7 @@ export const en = {
   'welcome.yours.language': 'Language',
   'welcome.yours.alerts': 'Warning notifications',
   'welcome.yours.alerts.body':
-    'Get a notification when a new official warning is issued for Uttarakhand.',
+    'Severe official warnings, and the road, earthquake and fire updates you choose. Change what you get at any time in Settings.',
   'welcome.yours.alerts.turnOn': 'Turn on notifications',
   'welcome.yours.alerts.on': 'Notifications are on',
   'welcome.startTrip': 'Check a trip',

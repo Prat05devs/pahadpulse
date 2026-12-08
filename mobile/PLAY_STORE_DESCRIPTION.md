@@ -1,41 +1,79 @@
-# Play Store full description (en-US)
+# Play Store listing (en-US)
 
-Paste into Play Console → Main store listing → Full description. Written to satisfy the
-Misleading Claims policy: disclaimer first, official source links, no government affiliation.
+Paste into Play Console → Main store listing, and into every custom listing. Every claim and link
+below was checked against the app and the live source registry on 2026-12-08. If a source changes
+in the app, change it here in the same commit: Google removed the app on 2026-11-04 for missing
+government source links.
 
----
+Keep the disclaimer in the first paragraph of the full description. Google asks for it to be easy to
+see there. In the app it is at the foot of Settings and in More → Data and technology.
 
-Pahad Pulse is an independent app. It is NOT a government app and does not represent the Government of Uttarakhand, the Government of India or any government department. It shows publicly available government and other public data, with a link to each original source.
+Do not add CPCB. Air quality comes from Open-Meteo, and cpcb.nic.in did not answer when checked.
 
-Understand Uttarakhand through data. Pahad Pulse brings public data, alerts, maps and district-level information together in one place, so you don't have to search across different portals and reports.
+## App name
 
-WHAT YOU CAN DO
-• Uttarakhand at a glance: key indicators, active alerts and published information on one dashboard.
-• Explore all 13 districts: an interactive map with weather, alerts and key statistics per district.
-• Weather and public alerts: available weather information and public alerts for different parts of the state.
-• Air quality: compare available AQI, PM2.5 and PM10 readings across districts.
-• Tourism and pilgrimage: published visitor figures for Haridwar, Kedarnath, Badrinath, Mussoorie, Nainital, Rishikesh and more.
-• Roads, maps and connectivity: district boundaries, highways, terrain, and published mobile and broadband connectivity information.
-• District comparison for business planning: pick a business type and compare two districts on the available indicators. Results depend on the availability and freshness of the underlying data. They are not a profitability forecast or an official recommendation.
+Pahad Pulse
 
-OFFICIAL SOURCES OF THE INFORMATION SHOWN
-• Weather and forecasts: India Meteorological Department, https://mausam.imd.gov.in
-• Public alerts: National Disaster Management Authority (SACHET), https://sachet.ndma.gov.in
-• Open government datasets: Open Government Data Platform India, https://data.gov.in
-• Air quality (AQI, PM2.5, PM10): Central Pollution Control Board, https://cpcb.nic.in, via https://data.gov.in
-• Population and demographics: Census of India, https://censusindia.gov.in
-• State statistics: Directorate of Economics & Statistics, Uttarakhand, https://des.uk.gov.in
-• Tourism: Uttarakhand Tourism, https://www.uttarakhandtourism.gov.in
-• Pilgrim registration and tourist care: https://registrationandtouristcare.uk.gov.in
+## Short description
+
+Uttarakhand warnings, roads, weather and public data, with source links.
+
+## Full description
+
+Pahad Pulse brings public information about Uttarakhand together in one place, with links to the original sources. It is an independent app and does not represent a government entity.
+
+BEFORE YOU TRAVEL
+• Trip check: warnings, rain forecast, reported road closures, mobile signal and helplines for your destination and date.
+• Trip briefing: choose when you leave and get the latest signals about an hour before.
+• Road closures reported to the Public Works Department, by district.
+• Char Dham and tourism guide, with links to the registration portal.
+
+NOTIFICATIONS YOU CHOOSE
+• Severe warnings and strong earthquakes are sent to everyone who turns notifications on.
+• You choose the rest: other warnings, highway closures, smaller earthquakes and satellite fire detections.
+• Get them for all of Uttarakhand or only your districts.
+
+KNOW YOUR DISTRICT
+• All 13 districts: warnings, weather, air quality, population, schools and internet speeds.
+• A 3D terrain map with highways, warnings and fire detections.
+• The state budget, 65+ enterprise support schemes, and a district comparison for business planning.
+• English and Hindi.
+
+SOURCES OF GOVERNMENT INFORMATION
+• Public warnings: National Disaster Management Authority (SACHET), https://sachet.ndma.gov.in
+• Road closures: Public Works Department, Uttarakhand, https://mis.pwduk.in/pwd/roadClosure
+• State budget: Budget Directorate, Uttarakhand, https://budget.uk.gov.in/budgets/
+• State and district statistics: Directorate of Economics & Statistics, Uttarakhand, https://des.uk.gov.in
+• District reports: https://uttarakhandpalayanayog.com/home.aspx
+• Tourism: Uttarakhand Tourism, https://uttarakhandtourism.gov.in
+• Pilgrim registration: https://registrationandtouristcare.uk.gov.in
+• Population: Census of India, https://censusindia.gov.in, and Ministry of Health and Family Welfare, https://mohfw.gov.in
+• Literacy and employment: Ministry of Statistics, https://www.mospi.gov.in
+• Schools: UDISE+, https://udiseplus.gov.in
+• Forest cover: Forest Survey of India, https://fsi.nic.in
+• Villages: Local Government Directory, https://lgdirectory.gov.in
+• Enterprise schemes: Startup India, https://www.startupindia.gov.in
+• Open data: https://www.data.gov.in
+• Earthquakes: US Geological Survey, https://earthquake.usgs.gov
+• Fire detections: NASA FIRMS, https://firms.modaps.eosdis.nasa.gov
+
+OTHER SOURCES
+• Weather and air quality: Open-Meteo, https://open-meteo.com
+• Disaster events: GDACS, https://www.gdacs.org
+• Internet speeds: Speedtest by Ookla open data
 • Maps: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 
-Every figure in the app shows its source and publication date, with a link to the original publisher. For official or time-critical decisions, always check the original source.
+PLEASE NOTE
+Pahad Pulse passes on warnings; it does not issue them. Notifications can be delayed or missed, and some information may be out of date. In an emergency call 112 and follow the issuing authority and your district administration. Trip check shows signals and never says that a journey is safe.
 
-DISCLAIMER
-Pahad Pulse is not affiliated with, endorsed by or authorised by any government entity, and does not provide any government service. Government data shown in the app remains the property of, and attributable to, its original publisher.
-
+No account, no ads, no location access.
 Privacy policy: https://www.pahadpulse.live/privacy
+Contact: admin@wtsolutions.cc
 
----
+## Release notes (1.0.2)
 
-Before submitting: confirm the mobile and broadband connectivity source (not found in the repo) and add its official URL to the sources list.
+• New Notifications screen: choose warnings, highway closures, earthquakes and fire detections, for all Uttarakhand or your districts
+• Trip briefing about an hour before you leave
+• Warnings and road closures stay up to date while the app is open
+• Older road reports are shown separately from roads closed now
+• Source links on more screens

@@ -64,22 +64,20 @@ const DATA_SOURCES: Credit[] = [
  */
 const FALLBACK_SOURCES: { key: string; department: string; url: string }[] = [
   {
-    key: 'imd',
-    department: 'India Meteorological Department',
-    url: 'https://mausam.imd.gov.in',
-  },
-  {
     key: 'sachet',
-    department: 'NDMA SACHET (public alerts)',
+    department: 'National Disaster Management Authority, SACHET (public warnings)',
     url: 'https://sachet.ndma.gov.in',
   },
-  { key: 'ogd', department: 'Open Government Data Platform India', url: 'https://data.gov.in' },
   {
-    key: 'cpcb',
-    department: 'Central Pollution Control Board (air quality)',
-    url: 'https://cpcb.nic.in',
+    key: 'pwd',
+    department: 'Public Works Department, Uttarakhand (road closures)',
+    url: 'https://mis.pwduk.in/pwd/roadClosure',
   },
-  { key: 'census', department: 'Census of India', url: 'https://censusindia.gov.in' },
+  {
+    key: 'budget',
+    department: 'Budget Directorate, Uttarakhand',
+    url: 'https://budget.uk.gov.in/budgets/',
+  },
   {
     key: 'des',
     department: 'Directorate of Economics & Statistics, Uttarakhand',
@@ -88,12 +86,44 @@ const FALLBACK_SOURCES: { key: string; department: string; url: string }[] = [
   {
     key: 'tourism',
     department: 'Uttarakhand Tourism',
-    url: 'https://www.uttarakhandtourism.gov.in',
+    url: 'https://uttarakhandtourism.gov.in',
   },
   {
     key: 'pilgrim',
     department: 'Pilgrim registration and tourist care',
     url: 'https://registrationandtouristcare.uk.gov.in',
+  },
+  { key: 'census', department: 'Census of India', url: 'https://censusindia.gov.in' },
+  { key: 'fsi', department: 'Forest Survey of India', url: 'https://fsi.nic.in' },
+  {
+    key: 'mospi',
+    department: 'Ministry of Statistics and Programme Implementation',
+    url: 'https://www.mospi.gov.in',
+  },
+  {
+    key: 'ogd',
+    department: 'Open Government Data Platform India',
+    url: 'https://www.data.gov.in',
+  },
+  {
+    key: 'startup',
+    department: 'Startup India (enterprise schemes)',
+    url: 'https://www.startupindia.gov.in',
+  },
+  {
+    key: 'open-meteo',
+    department: 'Open-Meteo (weather forecast and air quality)',
+    url: 'https://open-meteo.com',
+  },
+  {
+    key: 'usgs',
+    department: 'United States Geological Survey (earthquakes)',
+    url: 'https://earthquake.usgs.gov',
+  },
+  {
+    key: 'firms',
+    department: 'NASA FIRMS (satellite fire detections)',
+    url: 'https://firms.modaps.eosdis.nasa.gov',
   },
 ];
 
@@ -172,7 +202,7 @@ export function CreditsScreen() {
           </Text>
         </VStack>
 
-        {/* First, before any figure is credited: whose app this is not. */}
+        {/* The app's disclaimer lives here and at the foot of Settings. Store reviewers look for it: keep both. */}
         <Card padding="md" tone="muted">
           <VStack gap="xs">
             <Text variant="bodyStrong">{t('credits.disclaimer.title')}</Text>

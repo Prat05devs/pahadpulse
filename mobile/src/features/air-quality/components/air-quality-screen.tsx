@@ -1,5 +1,11 @@
 import { Badge, Card, Divider, HStack, Icon, Text, VStack } from '@/components/atoms';
-import { EmptyState, LoadingState, QueryBoundary, SectionHeader } from '@/components/molecules';
+import {
+  EmptyState,
+  LoadingState,
+  QueryBoundary,
+  SectionHeader,
+  SourceLinks,
+} from '@/components/molecules';
 import { useT } from '@/i18n';
 import { Screen } from '@/components/templates';
 import { formatRelative, localise } from '@/lib/format';
@@ -8,6 +14,8 @@ import { useTheme } from '@/theme';
 
 import { useAllDistrictAirQuality } from '../hooks';
 import type { NationalAqiBand } from '../schemas';
+
+const SOURCE_URL = 'https://open-meteo.com/en/docs/air-quality-api';
 
 const BAND_LABEL: Record<NationalAqiBand, string> = {
   good: 'Good',
@@ -160,9 +168,11 @@ export function AirQualityScreen() {
                       );
                     })}
                   </VStack>
-                  <Text variant="caption" color="textMuted">
-                    {readings[0]?.source.attribution}
-                  </Text>
+                  {readings[0] ? (
+                    <SourceLinks
+                      sources={[{ label: readings[0].source.attribution, url: SOURCE_URL }]}
+                    />
+                  ) : null}
                 </>
               )}
 

@@ -1,6 +1,8 @@
 export { SectionHeader } from './section-header';
 export { StatTile } from './stat-tile';
 export { ListRow } from './list-row';
+export { SwitchRow } from './switch-row';
+export { SourceLinks } from './source-links';
 export { SourceNote } from './source-note';
 export { SeverityBadge, SEVERITY_KEY } from './severity-badge';
 export { Chip } from './chip';

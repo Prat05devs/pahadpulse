@@ -12,6 +12,7 @@ import {
   SectionHeader,
 } from '@/components/molecules';
 import { Screen } from '@/components/templates';
+import { useLive, WarningsFeedNotice } from '@/features/live';
 import { RoadClosuresPanel, useRoadClosures } from '@/features/roads';
 import { useT, type TranslationKey } from '@/i18n';
 import { formatRelative } from '@/lib/format';
@@ -55,6 +56,7 @@ export function AlertsScreen() {
 
   const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } =
     useActiveAlerts();
+  const feedSilent = useLive().data?.warningsCurrent === false;
   const showRoads = type === 'road';
   const roads = useRoadClosures(undefined, { enabled: showRoads });
 
@@ -88,7 +90,7 @@ export function AlertsScreen() {
       title={t('nav.alerts')}
       eyebrow={feedLabel}
       subtitle={t('alerts.header.subtitle')}
-      live={!isPending && !isError}
+      live={!isPending && !isError && !feedSilent}
       urgent={hasUrgentAlert}
     >
       <ScrollView
@@ -146,6 +148,7 @@ export function AlertsScreen() {
         refreshing={isRefetching || (showRoads && roads.isRefetching)}
         ListHeaderComponent={
           <VStack gap="sm" style={{ marginBottom: theme.spacing.sm }}>
+            <WarningsFeedNotice />
             {showRoads ? (
               <VStack gap="sm" style={{ marginBottom: theme.spacing.md }}>
                 <SectionHeader
@@ -190,8 +193,9 @@ export function AlertsScreen() {
           </VStack>
         }
         ListEmptyComponent={
-          // "No Road alerts" with a tick, under a list of closed roads, would contradict it.
-          showRoads ? null : (
+          // "No Road alerts" with a tick, under a list of closed roads, would contradict it. So
+          // would any tick while nobody has been able to check for warnings.
+          showRoads || feedSilent ? null : (
             <EmptyState
               title={
                 type === 'all'

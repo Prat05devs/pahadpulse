@@ -25,6 +25,8 @@ import { EMERGENCY_NUMBER } from '@/config/constants';
 import { AlertCard, useAreaAlerts, type Alert } from '@/features/alerts';
 import { useDistricts } from '@/features/areas';
 import { useAreaNetwork } from '@/features/connectivity';
+import { useLive, WarningsFeedNotice } from '@/features/live';
+import { TripBriefingCard } from '@/features/notifications';
 import { RoadClosuresPanel, useRoadClosures } from '@/features/roads';
 import { useTourismGuide, type TourismGuide } from '@/features/tourism';
 import { CONDITION_ICONS, useAreaWeather, type WeatherData } from '@/features/weather';
@@ -157,6 +159,7 @@ function TripReport({
   const weather = useAreaWeather(slug);
   const network = useAreaNetwork(slug);
   const roads = useRoadClosures(slug);
+  const feedSilent = useLive().data?.warningsCurrent === false;
 
   const isToday = travelDate === istDate(checkedAt);
   const place = destination.kind === 'place' ? destination.place : null;
@@ -265,6 +268,14 @@ function TripReport({
         </VStack>
       </Card>
 
+      <TripBriefingCard
+        key={travelDate}
+        destination={destination.slug}
+        name={destination.name}
+        district={slug}
+        date={travelDate}
+      />
+
       {/* At a glance */}
       <VStack gap="md">
         <SectionHeader
@@ -278,19 +289,19 @@ function TripReport({
             value={
               alerts.isPending
                 ? '…'
-                : alertList === null
+                : alertList === null || (feedSilent && inForce.length === 0)
                   ? t('trip.unavailable')
                   : String(inForce.length)
             }
             detail={
-              alertList === null
+              alertList === null || feedSilent
                 ? t('trip.couldNotCheck')
                 : isToday
                   ? t('trip.inForceToday')
                   : t('trip.validOnDate')
             }
             tone={
-              alertList === null || inForce.length > 0
+              alertList === null || feedSilent || inForce.length > 0
                 ? 'danger'
                 : isToday
                   ? 'success'
@@ -333,6 +344,7 @@ function TripReport({
 
       {/* 1. Official warnings */}
       <ReportSection icon="warning-outline" title={t('trip.warnings.title')}>
+        <WarningsFeedNotice />
         {alerts.isPending ? (
           <LoadingState label={t('today.alerts.loading')} />
         ) : alertList === null ? (
@@ -348,26 +360,28 @@ function TripReport({
             </VStack>
           </Card>
         ) : inForce.length === 0 ? (
-          // Green only for today. For a later date "none yet" is weak evidence: warnings are
-          // usually issued close to the day, so it must not read as reassurance.
-          <Card tone="muted" elevation="none">
-            <HStack gap="sm" align="flex-start">
-              <Icon
-                name="checkmark-circle-outline"
-                color={isToday ? theme.colors.success : theme.colors.textMuted}
-              />
-              <VStack gap="xxs" grow>
-                <Text variant="bodyStrong">
-                  {isToday
-                    ? t('trip.warnings.noneToday', { district: destination.district.name })
-                    : t('trip.warnings.noneOnDate', { district: destination.district.name })}
-                </Text>
-                <Text variant="caption" color="textMuted">
-                  {t('trip.warnings.noneBody', { time: formatTime(checkedAt) })}
-                </Text>
-              </VStack>
-            </HStack>
-          </Card>
+          feedSilent ? null : (
+            // Green only for today. For a later date "none yet" is weak evidence: warnings are
+            // usually issued close to the day, so it must not read as reassurance.
+            <Card tone="muted" elevation="none">
+              <HStack gap="sm" align="flex-start">
+                <Icon
+                  name="checkmark-circle-outline"
+                  color={isToday ? theme.colors.success : theme.colors.textMuted}
+                />
+                <VStack gap="xxs" grow>
+                  <Text variant="bodyStrong">
+                    {isToday
+                      ? t('trip.warnings.noneToday', { district: destination.district.name })
+                      : t('trip.warnings.noneOnDate', { district: destination.district.name })}
+                  </Text>
+                  <Text variant="caption" color="textMuted">
+                    {t('trip.warnings.noneBody', { time: formatTime(checkedAt) })}
+                  </Text>
+                </VStack>
+              </HStack>
+            </Card>
+          )
         ) : (
           <VStack gap="sm">
             <Text variant="caption" color="textMuted">

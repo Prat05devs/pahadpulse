@@ -6,7 +6,7 @@ import { Card, Divider, HStack, Pressable, Text, VStack } from '@/components/ato
 import { Chip, ListRow, SectionHeader } from '@/components/molecules';
 import { Screen } from '@/components/templates';
 import { env } from '@/config/env';
-import { showNotificationEnableFailure, useAlertNotifications } from '@/features/notifications';
+import { useAlertNotifications } from '@/features/notifications';
 import { useT, type TranslationKey } from '@/i18n';
 import { openExternal } from '@/lib/external-link';
 import { usePreferencesStore, type Language, type ThemeMode } from '@/stores';
@@ -27,8 +27,7 @@ const THEMES: { labelKey: TranslationKey; value: ThemeMode }[] = [
  * Preferences, and the honest facts about where the data comes from.
  *
  * Everything here reads from the Zustand store, which is persisted - so a choice made once
- * survives a cold start, which is the whole reason those four fields are client state rather
- * than server state.
+ * survives a cold start, which is the whole reason they are client state, not server state.
  */
 export function SettingsScreen() {
   const theme = useTheme();
@@ -55,19 +54,6 @@ export function SettingsScreen() {
   const dismiss = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
-  };
-
-  /**
-   * One row rather than a switch: the OS permission can be denied outside the app, and a
-   * switch that silently springs back is worse than a row that explains why.
-   */
-  const toggleNotifications = () => {
-    if (notifications.busy) return;
-    if (notifications.enabled) {
-      void notifications.disable();
-      return;
-    }
-    void notifications.enable().then((result) => showNotificationEnableFailure(result, t));
   };
 
   const confirmReset = () => {
@@ -145,34 +131,20 @@ export function SettingsScreen() {
         <SectionHeader title={t('settings.notifications')} />
         <Card padding="md">
           <ListRow
-            title={t('settings.notifications.alerts')}
+            title={t('settings.notifications.manage')}
             subtitle={
               notifications.permission === 'denied'
                 ? t('settings.notifications.blocked')
-                : notifications.permission === 'unavailable'
-                  ? t('settings.notifications.unavailable')
-                  : t('settings.notifications.alerts.subtitle')
+                : t('settings.notifications.manage.subtitle')
             }
             icon={notifications.enabled ? 'notifications' : 'notifications-off-outline'}
             value={
-              notifications.busy
-                ? t('settings.notifications.working')
-                : notifications.enabled
-                  ? t('settings.notifications.on')
-                  : t('settings.notifications.off')
+              notifications.enabled
+                ? t('settings.notifications.on')
+                : t('settings.notifications.off')
             }
-            showChevron={false}
-            onPress={toggleNotifications}
+            onPress={() => router.push('/notifications')}
           />
-          <Divider />
-          {/*
-           * Said next to the switch, not buried in a policy page. This mirrors warnings
-           * published by SACHET/NDMA and cannot promise delivery - a phone that is off or
-           * out of coverage misses one, and the state's own channels remain authoritative.
-           */}
-          <Text variant="footnote" color="textMuted" style={{ marginTop: theme.spacing.sm }}>
-            {t('settings.notifications.note')}
-          </Text>
         </Card>
       </VStack>
 

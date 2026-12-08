@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 
-import { useLanguage, usePreferencesStore } from '@/stores';
+import { usePreferencesStore } from '@/stores';
 
+import { registrationInput } from './payload';
 import {
   registerNotificationDevice,
   runNotificationPreferenceTransition,
@@ -23,7 +24,6 @@ export type NotificationEnableResult =
  * of this hook means they run even when Settings and Welcome have never been opened.
  */
 export function useAlertNotifications() {
-  const language = useLanguage();
   const enabled = usePreferencesStore((state) => state.notificationsEnabled);
   const setEnabled = usePreferencesStore((state) => state.setNotificationsEnabled);
   const [permission, setPermission] = useState<PermissionState>('unknown');
@@ -58,7 +58,7 @@ export function useAlertNotifications() {
     setBusy(true);
     try {
       return await runNotificationPreferenceTransition(async () => {
-        const result = await obtainNotificationToken();
+        const result = await obtainNotificationToken(usePreferencesStore.getState().language);
         if (result.status !== 'token') {
           if (result.status === 'denied') setPermission('denied');
           if (result.status === 'unavailable') setPermission('unavailable');
@@ -66,11 +66,10 @@ export function useAlertNotifications() {
           return { enabled: false, reason: result.status };
         }
 
-        await registerNotificationDevice({
-          token: result.token,
-          platform: Platform.OS === 'ios' ? 'ios' : 'android',
-          language,
-        });
+        await registerNotificationDevice(
+          registrationInput(result.token, usePreferencesStore.getState()),
+          { force: true }
+        );
         setPermission('granted');
         setEnabled(true);
         return { enabled: true };
@@ -82,7 +81,7 @@ export function useAlertNotifications() {
     } finally {
       setBusy(false);
     }
-  }, [language, setEnabled]);
+  }, [setEnabled]);
 
   const disable = useCallback(async (): Promise<void> => {
     setBusy(true);

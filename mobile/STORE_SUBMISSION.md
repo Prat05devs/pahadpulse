@@ -34,10 +34,8 @@ must never look like it is. Both stores reject apps that imply government affili
 **Always**
 - Say "independent" and name the sources (IMD, NDMA SACHET, PWD Uttarakhand, Open-Meteo, USGS,
   NASA FIRMS, GDACS, Census) in the store description.
-- Keep the in-app disclaimer — already present in the app under **About / Credits** ("An
-  independent platform … not a government application … not affiliated with, endorsed by, or
-  operated by the Government of Uttarakhand, the Government of India or any of their
-  departments").
+- Keep the in-app disclaimer, at the foot of **Settings** and under **More → Data and
+  technology**: "Pahad Pulse is an independent app and does not represent a government entity."
 - Keep every figure linked to the department that published it (already true in the app).
 - State that the app does not issue official warnings and that users should follow the issuing
   authority for safety decisions.

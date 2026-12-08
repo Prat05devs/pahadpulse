@@ -61,7 +61,10 @@ tests run on **both** platforms; jest-expo would otherwise only ever exercise iO
 - **versionCode:** owned by `app.config.ts` and incremented by hand for every upload, internal
   testing included. Play rejects a reused versionCode.
 - **Permissions:** the template's `SYSTEM_ALERT_WINDOW` and legacy storage permissions are
-  blocked in `app.config.ts`. What remains is `INTERNET` and `VIBRATE`.
+  blocked in `app.config.ts`, and so is location. What remains is network, vibration,
+  notifications, and the launcher-badge and wake permissions `expo-notifications` needs.
+- **Firebase:** `google-services.json` must be in `mobile/`, or a production prebuild stops. See
+  `PUSH_NOTIFICATIONS_SETUP.md`.
 - **Target SDK 36, min SDK 24, 16 KB page size:** provided by React Native 0.86 / Expo SDK 57.
   Nothing to set.
 - **Edge-to-edge:** on, and mandatory on Android 15+. Screens without a navigation header own
@@ -173,9 +176,18 @@ in light and dark mode. Tick every item before promoting a build past internal t
 - [ ] Airplane mode: offline message, not a blank screen; cached data still shows.
 - [ ] Rotate to landscape and back: layout recovers.
 
+**Notifications**
+
+- [ ] Turn on from Settings → Notifications: the switch stays on.
+- [ ] A test message on channel `alerts` arrives with the app open, in the background and closed.
+- [ ] Android's own settings for the app list six kinds, in the app's language.
+- [ ] Choose a kind and a district, close and reopen the app: the choices are still there.
+- [ ] Trip check → choose a place, date and time → "Briefing set"; it is listed under Notifications.
+- [ ] Turn off: no further messages arrive.
+
 **Store listing**
 
-- [ ] App content → Data safety matches what the app actually sends. There are no accounts and
-      location is blocked; confirm nothing else is collected before declaring "no data".
+- [ ] App content → Data safety declares the push token and the notification choices. "No data
+      collected" is wrong since notifications exist.
 - [ ] Privacy policy URL points to `https://www.pahadpulse.live/privacy`.
 - [ ] Screenshots taken from the production build, not the simulator.

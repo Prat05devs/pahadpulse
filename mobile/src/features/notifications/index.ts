@@ -6,4 +6,5 @@ export {
   type PermissionState,
 } from './hooks';
 export { showNotificationEnableFailure } from './feedback';
-export { registerDevice, unregisterDevice } from './services';
+export { NotificationsScreen } from './components/notifications-screen';
+export { TripBriefingCard } from './components/trip-briefing-card';

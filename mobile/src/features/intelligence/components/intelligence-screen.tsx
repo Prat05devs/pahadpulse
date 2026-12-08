@@ -15,6 +15,7 @@ import {
 import {
   Chip,
   EmptyState,
+  ListRow,
   LoadingState,
   SearchField,
   SectionHeader,
@@ -310,6 +311,11 @@ export function IntelligenceScreen() {
             <Text variant="caption" color="textMuted">
               {t('intel.caveat')}
             </Text>
+            <ListRow
+              title={t('credits.official.title')}
+              subtitle={t('credits.official.subtitle')}
+              onPress={() => router.push('/credits')}
+            />
           </Card>
         </VStack>
       )}

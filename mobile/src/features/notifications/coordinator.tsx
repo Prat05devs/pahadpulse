@@ -1,20 +1,25 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router, useRootNavigationState } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
+import { refreshLiveData } from '@/features/live';
 import { usePreferencesHydrated, usePreferencesStore } from '@/stores';
 
+import { registrationInput, type NotificationChoices } from './payload';
 import {
   isNotificationPreferenceTransitioning,
   registerNotificationDevice,
   unregisterRememberedNotificationDevices,
 } from './registration';
-import {
-  notificationAlertId,
-  notificationFireDistrict,
-  obtainNotificationToken,
-} from './runtime';
+import { notificationRoute } from './route';
+import { obtainNotificationToken } from './runtime';
+import { useNotificationSyncStatus } from './sync-status';
+
+/** Someone setting several switches sends one registration, not one per tap. */
+const SYNC_DELAY_MS = 1_000;
 
 /**
  * Honour the local switch even while a server-side unsubscribe is waiting for connectivity.
@@ -66,8 +71,18 @@ export function NotificationCoordinator() {
   const navigationState = useRootNavigationState();
   const preferencesHydrated = usePreferencesHydrated();
   const enabled = usePreferencesStore((state) => state.notificationsEnabled);
-  const language = usePreferencesStore((state) => state.language);
+  const choices = usePreferencesStore(
+    useShallow((state): NotificationChoices => ({
+      language: state.language,
+      notificationTopics: state.notificationTopics,
+      notificationScope: state.notificationScope,
+      savedDistricts: state.savedDistricts,
+      trips: state.trips,
+    }))
+  );
   const setEnabled = usePreferencesStore((state) => state.setNotificationsEnabled);
+  const setSyncFailed = useNotificationSyncStatus((state) => state.setFailed);
+  const queryClient = useQueryClient();
   const handledResponses = useRef(new Set<string>());
 
   const synchronizeRegistration = useCallback(async () => {
@@ -79,7 +94,9 @@ export function NotificationCoordinator() {
 
     try {
       // Never prompt from an app lifecycle callback. Only an explicit button may ask.
-      const result = await obtainNotificationToken({ askPermission: false });
+      const result = await obtainNotificationToken(choices.language, {
+        askPermission: false,
+      });
       if (result.status === 'token') {
         // The user may have switched notifications off while the native token request was
         // in flight. The explicit transition owns the final register/unregister operation.
@@ -89,11 +106,8 @@ export function NotificationCoordinator() {
         ) {
           return;
         }
-        await registerNotificationDevice({
-          token: result.token,
-          platform: Platform.OS === 'ios' ? 'ios' : 'android',
-          language,
-        });
+        await registerNotificationDevice(registrationInput(result.token, choices));
+        setSyncFailed(false);
         return;
       }
 
@@ -104,11 +118,12 @@ export function NotificationCoordinator() {
     } catch {
       // Keep prior consent and registration intact during a transient network/native error.
       // The next foreground event and the next launch both retry.
+      setSyncFailed(true);
     }
-  }, [enabled, language, preferencesHydrated, setEnabled]);
+  }, [enabled, choices, preferencesHydrated, setEnabled, setSyncFailed]);
 
   useEffect(() => {
-    void synchronizeRegistration();
+    const timer = setTimeout(() => void synchronizeRegistration(), SYNC_DELAY_MS);
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void synchronizeRegistration();
     });
@@ -116,6 +131,7 @@ export function NotificationCoordinator() {
       if (enabled) void synchronizeRegistration();
     });
     return () => {
+      clearTimeout(timer);
       appState.remove();
       token.remove();
     };
@@ -128,17 +144,10 @@ export function NotificationCoordinator() {
       const requestId = response.notification.request.identifier;
       if (handledResponses.current.has(requestId)) return false;
 
-      const data = response.notification.request.content.data;
-      const alertId = notificationAlertId(data);
-      if (alertId !== null) {
-        handledResponses.current.add(requestId);
-        router.push({ pathname: '/alerts/[id]', params: { id: String(alertId) } });
-        return true;
-      }
-
-      if (notificationFireDistrict(data) === null) return false;
+      const route = notificationRoute(response.notification.request.content.data);
+      if (route === null) return false;
       handledResponses.current.add(requestId);
-      router.push('/map');
+      router.push(route);
       return true;
     };
 
@@ -164,6 +173,15 @@ export function NotificationCoordinator() {
     );
     return () => responseSubscription.remove();
   }, [navigationState?.key]);
+
+  // The notification is the fastest sign that something changed: show it on screen at once
+  // rather than at the next check.
+  useEffect(() => {
+    const received = Notifications.addNotificationReceivedListener(() => {
+      void refreshLiveData(queryClient);
+    });
+    return () => received.remove();
+  }, [queryClient]);
 
   return null;
 }

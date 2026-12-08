@@ -6,6 +6,7 @@ import { Card, HStack, Icon, LiveDot, Pressable, Text, VStack } from '@/componen
 import { Screen } from '@/components/templates';
 import { useActiveAlerts, useAlertSummary } from '@/features/alerts';
 import { AssistantLaunchCard } from '@/features/assistant';
+import { useLive, WarningsFeedNotice } from '@/features/live';
 import { useT } from '@/i18n';
 import { useSavedDistricts } from '@/stores';
 import { useTheme } from '@/theme';
@@ -36,7 +37,12 @@ export function TodayScreen() {
 
   const summary = useAlertSummary();
   const alerts = useActiveAlerts();
+  const check = useLive();
   const live = summary.data !== undefined && !summary.isError;
+  // An unchanged check confirms what is on screen without re-reading it.
+  const updatedAt = live
+    ? Math.max(summary.dataUpdatedAt, check.dataUpdatedAt)
+    : summary.dataUpdatedAt;
 
   // Every section owns its queries, so a pull refreshes whatever is on screen.
   const [refreshing, setRefreshing] = useState(false);
@@ -51,7 +57,9 @@ export function TodayScreen() {
 
   return (
     <Screen header={<TodayHeader />} onRefresh={() => void refresh()} refreshing={refreshing}>
-      <LocationStrip slug={savedSlugs[0] ?? ''} updatedAt={summary.dataUpdatedAt} live={live} />
+      <LocationStrip slug={savedSlugs[0] ?? ''} updatedAt={updatedAt} live={live} />
+
+      <WarningsFeedNotice />
 
       {alerts.data ? <UrgentWarning alerts={alerts.data} /> : null}
 

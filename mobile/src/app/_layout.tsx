@@ -4,6 +4,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 
 import { AppProviders, AppShell } from '@/components/templates';
+import { LiveRefresh } from '@/features/live';
 import { NotificationCoordinator } from '@/features/notifications';
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -41,6 +42,7 @@ function RootNavigator() {
 
   return (
     <>
+      <LiveRefresh />
       <NotificationCoordinator />
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
@@ -71,6 +73,15 @@ function RootNavigator() {
         <Stack.Screen name="schemes" options={{ title: t('nav.schemes') }} />
         <Stack.Screen name="budget" options={{ title: t('nav.budget') }} />
         <Stack.Screen name="data-explorer" options={{ title: t('nav.dataExplorer') }} />
+        <Stack.Screen
+          name="notifications"
+          // A modal like Settings, which opens it: a card cannot be pushed over a modal on iOS.
+          options={{
+            title: t('settings.notifications'),
+            presentation: 'modal',
+            headerBackVisible: false,
+          }}
+        />
         <Stack.Screen name="assistant" options={{ title: t('nav.assistant') }} />
         <Stack.Screen
           name="welcome"

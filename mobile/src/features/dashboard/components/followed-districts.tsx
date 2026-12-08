@@ -15,6 +15,7 @@ import {
 import { SEVERITY_KEY } from '@/components/molecules';
 import { useAreaAlerts } from '@/features/alerts';
 import { useDistricts } from '@/features/areas';
+import { useLive } from '@/features/live';
 import { closureCounts, splitClosures, useRoadClosures } from '@/features/roads';
 import { CONDITION_ICONS, useAreaWeather } from '@/features/weather';
 import { useT } from '@/i18n';
@@ -78,6 +79,7 @@ function FollowedDistrictCard({ slug }: { slug: string }) {
   const weather = useAreaWeather(slug);
   const alerts = useAreaAlerts(slug);
   const roads = useRoadClosures(slug);
+  const feedSilent = useLive().data?.warningsCurrent === false;
 
   const district = districts.data?.find((entry) => entry.slug === slug);
   const name = district ? localise(district.name, language) : slug.replace(/-/g, ' ');
@@ -151,11 +153,13 @@ function FollowedDistrictCard({ slug }: { slug: string }) {
           ink: theme.colors.severity[severity],
           fill: theme.colors.severitySubtle[severity],
         }
-      : {
-          label: t('today.noWarning'),
-          ink: theme.colors.success,
-          fill: theme.colors.successSubtle,
-        }
+      : feedSilent
+        ? null
+        : {
+            label: t('today.noWarning'),
+            ink: theme.colors.success,
+            fill: theme.colors.successSubtle,
+          }
     : null;
 
   const source = weather.data?.source

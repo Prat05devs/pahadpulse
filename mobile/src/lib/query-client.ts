@@ -42,8 +42,8 @@ export function createQueryClient(): QueryClient {
         },
         retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 15_000),
         /**
-         * Refetch when the app returns to the foreground rather than on every screen focus.
-         * Someone tabbing between Home and Alerts should not trigger a request per tap.
+         * Off: `LiveRefresh` asks whether warnings or closures changed when the app returns, and
+         * re-reads them only if so. Other figures are re-read when their screen next opens.
          */
         refetchOnWindowFocus: false,
         refetchOnReconnect: true,

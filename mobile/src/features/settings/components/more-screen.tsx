@@ -138,6 +138,12 @@ export function MoreScreen() {
           href: '/assistant',
         },
         {
+          title: 'settings.notifications',
+          subtitle: 'settings.notifications.manage.subtitle',
+          icon: 'notifications-outline',
+          href: '/notifications',
+        },
+        {
           title: 'nav.settings',
           subtitle: 'more.settings.subtitle',
           icon: 'settings-outline',

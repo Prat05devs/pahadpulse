@@ -92,4 +92,6 @@ export const STORAGE_KEYS = {
   notificationToken: 'pp.v1.notification-token',
   /** Old tokens whose server-side removal must be retried after a network failure. */
   notificationTokensPendingRemoval: 'pp.v1.notification-tokens-pending-removal',
+  /** What the last registration said and when, so an unchanged one is not sent again. */
+  notificationRegistration: 'pp.v1.notification-registration',
 } as const;

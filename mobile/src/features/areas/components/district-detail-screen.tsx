@@ -25,6 +25,7 @@ import { AlertCard, useAreaAlerts } from '@/features/alerts';
 import { useGroupedAreaIndicators } from '@/features/indicators';
 import { WeatherPanel, useAreaWeather } from '@/features/weather';
 import { useAreaNetwork } from '@/features/connectivity';
+import { useLive, WarningsFeedNotice } from '@/features/live';
 import { RoadClosuresPanel, useRoadClosures } from '@/features/roads';
 import { useT } from '@/i18n';
 import { formatNumber, humanise, localise } from '@/lib/format';
@@ -52,6 +53,7 @@ export function DistrictDetailScreen({ slug }: { slug: string }) {
   const detail = useDistrictDetail(slug);
   const weather = useAreaWeather(slug);
   const alerts = useAreaAlerts(slug);
+  const feedSilent = useLive().data?.warningsCurrent === false;
   const indicators = useGroupedAreaIndicators(slug);
   const connectivity = useAreaNetwork(slug);
   const roads = useRoadClosures(slug, { enabled: slug.length > 0 });
@@ -185,21 +187,24 @@ export function DistrictDetailScreen({ slug }: { slug: string }) {
           subtitle={t('districtDetail.alerts.subtitle', { name })}
           onPressAction={() => router.push('/alerts')}
         />
-        <QueryBoundary
-          query={alerts}
-          loading={<LoadingState label={t('today.alerts.loading')} />}
-          isEmpty={(list) => list.length === 0}
-          emptyTitle={t('alerts.empty.all')}
-          emptyMessage={t('districtDetail.alerts.empty')}
-        >
-          {(list) => (
-            <VStack gap="sm">
-              {list.slice(0, 3).map((alert) => (
-                <AlertCard key={alert.id} alert={alert} onPress={openAlert} />
-              ))}
-            </VStack>
-          )}
-        </QueryBoundary>
+        <WarningsFeedNotice />
+        {feedSilent && alerts.data?.length === 0 ? null : (
+          <QueryBoundary
+            query={alerts}
+            loading={<LoadingState label={t('today.alerts.loading')} />}
+            isEmpty={(list) => list.length === 0}
+            emptyTitle={t('alerts.empty.all')}
+            emptyMessage={t('districtDetail.alerts.empty')}
+          >
+            {(list) => (
+              <VStack gap="sm">
+                {list.slice(0, 3).map((alert) => (
+                  <AlertCard key={alert.id} alert={alert} onPress={openAlert} />
+                ))}
+              </VStack>
+            )}
+          </QueryBoundary>
+        )}
       </VStack>
 
       {/* Roads */}

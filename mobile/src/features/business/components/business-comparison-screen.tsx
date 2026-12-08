@@ -15,7 +15,7 @@ import {
 import { useT, type Translate, type TranslationKey } from '@/i18n';
 import { useTheme } from '@/theme';
 import { AnimatedNumber } from '@/components/atoms/animated-number';
-import { SelectField } from '@/components/molecules';
+import { SelectField, SourceLinks } from '@/components/molecules';
 import { formatCrore } from '@/features/governance';
 
 import { SchemeCard } from './scheme-card';
@@ -463,6 +463,15 @@ export function BusinessComparisonScreen({
                 );
               })}
             </ResultRow>
+
+            <SourceLinks
+              sources={[report.districtA, report.districtB]
+                .flatMap((district) => Object.values(district.metricDetails ?? {}))
+                .flatMap((detail) => detail.facts)
+                .flatMap(({ source, sourceUrl }) =>
+                  sourceUrl ? [{ label: source, url: sourceUrl }] : []
+                )}
+            />
 
             {report.publicInvestmentContext ? (
               <Card padding="md">
