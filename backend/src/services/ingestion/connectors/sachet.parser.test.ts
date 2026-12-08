@@ -28,6 +28,7 @@ function fixture(name: string): string {
 }
 
 const indexXml = fixture('sachet-uk-index.sample.xml');
+const indexHtml = fixture('sachet-uk-index.sample.html');
 const alertXml = fixture('sachet-alert.sample.xml');
 const polygonXml = fixture('sachet-polygon.sample.xml');
 
@@ -79,6 +80,29 @@ describe('parseSachetIndex', () => {
 
   it('rejects a document that is not an RSS feed', () => {
     expect(parseSachetIndex('<html><body>busy</body></html>').isErr()).toBe(true);
+  });
+
+  it('reads the index when SACHET serves it as a rendered web page', () => {
+    const items = parseSachetIndex(indexHtml)._unsafeUnwrap();
+
+    expect(items).toHaveLength(10);
+    expect(items[0]).toMatchObject({
+      identifier: '1796533529486009',
+      link: 'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=1796533529486009',
+      pubDate: 'Sun, 06 Dec 2026 05:07:24 GMT',
+    });
+    expect(new Set(items.map((item) => item.identifier)).size).toBe(10);
+  });
+
+  it('treats a rendered page with an empty list as no alerts', () => {
+    const empty = indexHtml.replace(/<dd>[\s\S]*<\/dt>/, '');
+    expect(parseSachetIndex(empty)._unsafeUnwrap()).toEqual([]);
+  });
+
+  it('fails when the rendered page lists entries it cannot read', () => {
+    // Another redesign must show up as a failed run, never as a day without warnings.
+    const redesigned = indexHtml.replaceAll('FetchXMLFile?identifier=', 'alert/');
+    expect(parseSachetIndex(redesigned).isErr()).toBe(true);
   });
 });
 

@@ -269,9 +269,17 @@ limit, not the code. Two settings this depends on: Next's own compression is off
 website's server-side calls arrive from one Docker gateway address. For an expected spike,
 resize the droplet (CPU and RAM only, so it can be resized back) the day before.
 
-**IMD whitelisting.** IMD's CAP feed answers only whitelisted addresses, which is why
-`imd-cap-alerts` has been expired since 17 Sep 2026. The droplet has a fixed address,
-`143.110.247.102` (since 2026-11-09); that is the one to submit.
+**IMD alerts arrive through SACHET.** `imd-cap-alerts` reads a public mirror
+(`cap-sources.s3.amazonaws.com/in-imd-en`) that answers any address but is abandoned: checked
+2026-12-08, it lists no alerts and was last built on 27 Sep 2026. The source is also not
+scheduled and not cleared for display. IMD Dehradun's warnings reach the product in the SACHET
+feed. A direct IMD feed would need IMD's own endpoint, its approval of the droplet's address
+(`143.110.247.102`) and permission to republish.
+
+**SACHET index format.** Since early December 2026 the state index URL returns an HTML page
+instead of RSS; alert and polygon documents are still XML. The parser reads both. If
+`sachet-ndma` expires while SACHET's site is up, open the index URL and compare it with
+`backend/src/__tests__/fixtures/sachet-uk-index.sample.html`.
 
 The generic rollout and monitoring placeholders below remain to be filled when production
 is provisioned.

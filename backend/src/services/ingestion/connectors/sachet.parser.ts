@@ -52,7 +52,51 @@ interface RssShape {
   rss?: { channel?: { item?: unknown } };
 }
 
+/**
+ * The same index, as the web page SACHET renders from it.
+ *
+ * Since early December 2026 the feed URL answers every client with its stylesheet already
+ * applied: `text/html`, whatever the Accept header asks for. The alert and polygon documents
+ * are still XML. Saved from a real fetch on 2026-12-08 as `sachet-uk-index.sample.html`.
+ *
+ * Matched by pattern because the page is not well-formed XML (`<META>` and `<br>` are never
+ * closed). Only the identifier matters: everything shown to a reader comes from the CAP
+ * document it keys. The page does not carry the author.
+ *
+ * Returns null when this is not the feed page, or when it lists entries we cannot read. An
+ * error page or another redesign must fail the run, never pass as "no warnings".
+ */
+function parseSachetIndexPage(html: string): SachetIndexItem[] | null {
+  if (!html.includes('CAP Disaster Alert Feeds')) return null;
+  const list = /<dl[^>]*>([\s\S]*?)<\/dl>/i.exec(html)?.[1];
+  if (list === undefined) return null;
+
+  const entries = list.split(/<dd[^>]*>/i).slice(1);
+  const items: SachetIndexItem[] = [];
+  for (const entry of entries) {
+    const link = /<a\s[^>]*href="([^"]*FetchXMLFile\?identifier=(\d+))"[^>]*>([\s\S]*?)<\/a>/i.exec(
+      entry,
+    );
+    if (link?.[1] === undefined || link[2] === undefined) continue;
+    items.push({
+      identifier: link[2],
+      link: link[1],
+      title: (link[3] ?? '').trim(),
+      author: '',
+      pubDate: /<span class="comments">([^<]*)<\/span>/i.exec(entry)?.[1]?.trim() ?? '',
+    });
+  }
+
+  return entries.length > 0 && items.length === 0 ? null : items;
+}
+
+/** Reads the state index in either form SACHET serves: RSS, or the page rendered from it. */
 export function parseSachetIndex(xml: string): Result<SachetIndexItem[], RequestError> {
+  if (/<html[\s>]/i.test(xml)) {
+    const page = parseSachetIndexPage(xml);
+    return page === null ? err(ERRORS.UPSTREAM_RESPONSE_INVALID) : ok(page);
+  }
+
   let parsed: RssShape;
   try {
     parsed = parser.parse(xml) as RssShape;
