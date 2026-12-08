@@ -186,9 +186,24 @@ describe('answer: composed answers', () => {
       )._unsafeUnwrap();
 
       expect(result.text).toBe(
-        '1 recent road closure is reported to PWD Uttarakhand: New road. PWD also lists 2 older reports it has not updated; those roads may have reopened or may still be blocked. For current status call 1364.',
+        '1 road closure is currently reported to PWD Uttarakhand: New road. PWD also lists 2 older reports it has not updated; those roads may have reopened or may still be blocked. For current status call 1364.',
       );
       expect(result.facts.map((fact) => fact.value)).toEqual(['New road', '2']);
+    });
+
+    it('does not call a months-old closure recent when its reopening date is ahead', async () => {
+      listed([
+        {
+          ...closure('Khadi Motor Road.', 92),
+          expectedOpenAt: new Date(NOW.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        },
+      ]);
+      const result = (
+        await answer({ questionId: 'roads.closed', lang: 'en' }, NOW)
+      )._unsafeUnwrap();
+      expect(result.text).toBe(
+        '1 road closure is currently reported to PWD Uttarakhand: Khadi Motor Road. For current status call 1364.',
+      );
     });
 
     it('does not say nothing is reported when only old reports are left', async () => {
@@ -214,7 +229,7 @@ describe('answer: composed answers', () => {
         await answer({ questionId: 'travel.check', district: 'almora', lang: 'en' }, NOW)
       )._unsafeUnwrap();
       expect(result.text).toContain(
-        'Roads: 1 recent closure reported to PWD, and 1 older report PWD has not updated.',
+        'Roads: 1 closure currently reported to PWD, and 1 older report PWD has not updated.',
       );
     });
   });

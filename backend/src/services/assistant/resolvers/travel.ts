@@ -22,7 +22,10 @@ function helplines(): { road: string; emergency: string; source: Fact['source'] 
   };
 }
 
-/** What PWD reports as closed recently. Old reports are worded separately (RD-8). */
+/**
+ * What PWD reports as closed now. Not "recent": a closure from months ago is still current
+ * while its reopening date is ahead. Old reports are worded separately (RD-8).
+ */
 function closuresSentence(
   current: readonly RoadClosureOut[],
   district: Localised | null,
@@ -38,13 +41,13 @@ function closuresSentence(
   const count = formatCount(current.length);
   const names = current
     .slice(0, 3)
-    .map((closure) => closure.roadName)
+    .map((closure) => closure.roadName.replace(/[\s.:]+$/, ''))
     .join('; ');
   const one = current.length === 1;
   const all = current.length <= 3;
   return {
-    en: `${count} recent road ${one ? 'closure is' : 'closures are'} reported to ${en}${all ? ':' : ', including'} ${names}.`,
-    hi: `${hi} हाल में ${count} ${one ? 'सड़क बंद दर्ज है' : 'सड़कें बंद दर्ज हैं'}${all ? ':' : ', जिनमें'} ${names}।`,
+    en: `${count} road ${one ? 'closure is' : 'closures are'} currently reported to ${en}${all ? ':' : ', including'} ${names}.`,
+    hi: `${hi} अभी ${count} ${one ? 'सड़क बंद दर्ज है' : 'सड़कें बंद दर्ज हैं'}${all ? ':' : ', जिनमें'} ${names}।`,
   };
 }
 
@@ -69,8 +72,8 @@ function roadsSignal(current: number, outdated: number): Localised {
     current === 0
       ? { en: 'no recent closures reported to PWD', hi: 'PWD को हाल में कोई बंद सड़क दर्ज नहीं' }
       : {
-          en: `${formatCount(current)} recent ${current === 1 ? 'closure' : 'closures'} reported to PWD`,
-          hi: `PWD को हाल में ${formatCount(current)} बंद ${current === 1 ? 'सड़क' : 'सड़कें'} दर्ज`,
+          en: `${formatCount(current)} ${current === 1 ? 'closure' : 'closures'} currently reported to PWD`,
+          hi: `PWD को अभी ${formatCount(current)} बंद ${current === 1 ? 'सड़क' : 'सड़कें'} दर्ज`,
         };
   if (outdated === 0) return now;
   const count = formatCount(outdated);
