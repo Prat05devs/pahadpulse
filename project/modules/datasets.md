@@ -163,9 +163,9 @@ rather than a dev seed because domain rows will hold foreign keys to their ids.
 
 | Method | Path                               | Auth     | Cache | Paginated | Status            |
 | ------ | ---------------------------------- | -------- | ----- | --------- | ----------------- |
-| GET    | `/api/sources`                     | none     | 1h    | no        | shipped           |
+| GET    | `/api/sources`                     | none     | 1m    | no        | shipped           |
 | GET    | `/api/sources/imd-cap-alerts/live` | none     | 1m    | no        | shipped           |
-| GET    | `/api/sources/:key`                | none     | 1h    | no        | shipped           |
+| GET    | `/api/sources/:key`                | none     | 1m    | no        | shipped           |
 | GET    | `/api/ops/ingestion/runs`          | operator | none  | cursor    | deferred — see §8 |
 | POST   | `/api/ops/ingestion/:key/run`      | operator | none  | —         | deferred — see §8 |
 
@@ -204,7 +204,7 @@ time. It deliberately does not return alert content while `may_redistribute` rem
 | Surface | Route                     | Rendering              | Notes                                                                 |
 | ------- | ------------------------- | ---------------------- | --------------------------------------------------------------------- |
 | Web     | `/[locale]/sources`       | Server Component + ISR | the public transparency page                                          |
-| Web     | `/`                       | Server Component       | live IMD CAP connection status; no alert content                      |
+| Web     | `/`                       | Server Component       | when each of the six live feeds was last read, from `GET /api/sources` |
 | Web     | —                         | —                      | `<SourceBadge>` renders inline beside every figure across the product |
 | Web     | `/[locale]/ops/ingestion` | Client Component       | operator health board, not indexed                                    |
 

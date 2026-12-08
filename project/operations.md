@@ -181,18 +181,39 @@ GitHub Actions workflow. Render bills each cron job separately, and the Actions 
 replaced them stopped silently when the GitHub account was locked for billing. That left the
 data frozen from 17 Sep 2026 until this change.
 
-| Job                                 | Every  | Source key                 |
-| ----------------------------------- | ------ | -------------------------- |
-| Alerts (SACHET)                     | 15 min | `sachet-ndma`              |
-| Disaster events (GDACS)             | 30 min | `gdacs`                    |
-| Earthquakes (USGS)                  | 1 h    | `usgs-earthquakes`         |
+| Job                                 | Every   | Source key                 |
+| ----------------------------------- | ------- | -------------------------- |
+| **Warning lane**                    |         |                            |
+| Alerts (SACHET)                     | 2–3 min | `sachet-ndma`              |
+| Announce new warnings               | 1 min   | none                       |
+| **Routine lane**                    |         |                            |
+| Road closures (PWD)                 | 10 min  | `pwd-uk-road-closures`     |
+| Earthquakes (USGS)                  | 10 min  | `usgs-earthquakes`         |
+| Disaster events (GDACS)             | 30 min  | `gdacs`                    |
+| Fire detections (NASA FIRMS)        | 30 min  | `nasa-firms`               |
+| Push receipts, fire notices         | 5 min   | none                       |
 | Weather (Open-Meteo)                | 1 h    | `open-meteo`               |
 | Air quality (Open-Meteo CAMS)       | 1 h    | `open-meteo-air-quality`   |
 | Observation rollup and 90-day prune | 24 h   | none (`npm run db:rollup`) |
 
 Jobs are intervals, not clock times. A job is due once its interval has passed since its last
 run from any trigger, the CLI included. On boot, the scheduler reads the run log, so a server
-that slept or redeployed catches up at once, highest priority first. Jobs run one at a time.
+that slept or redeployed catches up at once, highest priority first. Jobs run one at a time within a lane; the two lanes
+run side by side, so a slow road or weather fetch never holds up a warning.
+
+**How fast a warning travels.** Measured on the ten Uttarakhand warnings in the feed on
+2026-12-08: IMD Dehradun drafts one, Uttarakhand SDMA approves it (2 to 11 minutes later in the
+six checked), and SACHET lists it about two seconds after that. All ten took effect the moment
+they were sent, and eight lasted three hours or less. So the platform cannot promise an hour's
+notice of a nowcast; it can only avoid adding delay. Expect a notification within about 4 minutes
+of SACHET listing a warning. Pages and app screens left open ask `GET /api/live` about every
+2 minutes whether anything changed, and re-read only if it did.
+
+**Knowing when a feed stops.** `GET /health/feeds` answers 200 while official warnings, road
+closures and weather are arriving, and 503 with the late feed named once one has been silent too
+long (20, 45 and 180 minutes; `CRITICAL_FEEDS`). `/health` only says the process is up. Point an
+outside uptime monitor at `https://api.pahadpulse.live/health/feeds`, every 5 minutes, with email
+or phone alerts to whoever can act. Without one, a broken feed is found by a reader.
 
 **No pinger.** The droplet never sleeps, so the scheduler's timers keep running. The
 cron-job.org job that kept Render's free instance awake is no longer needed.
@@ -219,22 +240,14 @@ any request without the shared key.
 Leave both unset on a machine in India, which includes the droplet: the API then fetches
 SACHET directly. The relay exists only for hosts outside India that SACHET blocks.
 
-**Alert notifications.** The API announces new warnings to devices that asked for them, via
-Expo's push service — a scheduler job every 5 minutes, after the alert ingestion jobs. Devices
-register their own push token at `POST /api/devices`; no account exists and none is needed.
+**Notifications.** Who gets what, and how sending works, is in `modules/notifications.md`. For
+operations:
 
-Rules worth knowing before changing any of it:
-
-- A warning is announced at most once. `alerts.notified_at` records it, and the upsert that
-  revises a warning deliberately leaves the column alone.
-- Only warnings issued in the last 3 hours are sent. A server that slept announces what is
-  current, not everything it missed; the rest are marked announced without being sent.
-- DS-6 applies: a source flagged `may_redistribute = false` (IMD today) never reaches a lock
-  screen, exactly as it never reaches the API.
-- Successful send tickets are checked after 15 minutes. A push token Expo reports as
-  `DeviceNotRegistered` in either the ticket or final APNs/FCM receipt is disabled, not deleted.
-- Missing receipts retry until Expo's 24-hour retention window ends; resolved and expired ticket
-  rows are removed so notification state cannot grow without bound.
+- The API process both queues and sends. Nothing else has to run.
+- `GET /health/feeds` also answers 503 once a notification has waited 15 minutes.
+- Only recent events are sent. After downtime the API announces what is current, not everything
+  it missed.
+- DS-6 applies: a source flagged `may_redistribute = false` never reaches a lock screen.
 
 Credentials are an EAS matter, not a code one: the build must have `EAS_PROJECT_ID`, Android
 needs `google-services.json` plus a matching FCM V1 service-account key, and iOS needs an APNs

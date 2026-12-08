@@ -4,9 +4,9 @@
 |---|---|
 | **Owner** | Pahad Pulse |
 | **Status** | in progress |
-| **Backend** | `src/services/ingestion/connectors/nasa-firms.*`, `src/repositories/fire.repository.ts`, `src/controllers/map.controller.ts` (`getFireFeatures`), `src/services/notification.service.ts` (`dispatchFireNotifications`) |
+| **Backend** | `src/services/ingestion/connectors/nasa-firms.*`, `src/repositories/fire.repository.ts`, `src/controllers/map.controller.ts` (`getFireFeatures`) |
 | **Web** | not yet. `/map/fires` is ready for the web map when wanted |
-| **Mobile** | `src/features/map/` (fire layer and detail card), `src/features/notifications/` (tap routing) |
+| **Mobile** | `src/features/map/` (fire layer and detail card) |
 
 ---
 
@@ -19,13 +19,13 @@ as what it is: a hot pixel seen from orbit, not a fire confirmed on the ground.
 ## 2. Boundaries
 
 **Owns**
-- `fire_detections` and `fire_district_notices` (migration 068)
+- `fire_detections` (migration 068)
 - the `nasa-firms` source row and connector
-- the fire layer on the mobile map, and the fire notification rule
+- the fire layer on the mobile map, and when a detection is worth a notification (WLD-3 to WLD-5)
 
 **Does not own**
 - district boundaries (used to place each detection): `geography`
-- device tokens and the Expo send/receipt pipeline: shared with `alerts`
+- who is notified, and delivery: `notifications`
 - official fire reports: the Uttarakhand Forest Department. See §8 open questions.
 
 **Depends on**
@@ -34,7 +34,6 @@ as what it is: a hot pixel seen from orbit, not a fire confirmed on the ground.
 |---|---|---|
 | `geography` | which district a detection falls in, and dropping points outside the state | `ST_Covers` against `area_boundaries.geom` in `FireRepository.upsertMany` |
 | `datasets` | run tracking, freshness, DS-6 redistribution flag | connector registry, `sources.may_redistribute` |
-| `alerts` | push delivery | `DeviceRepository`, `sendBatch` in `notification.service.ts` |
 
 ## 3. Domain
 
@@ -43,7 +42,6 @@ as what it is: a hot pixel seen from orbit, not a fire confirmed on the ground.
 | Entity | Key fields | Notes |
 |---|---|---|
 | `FireDetection` | `source_event_id, area_id, sensor, confidence, frp_mw, location, acquired_at, notified_at` | Key is `sensor:lat:lng:date:time:satellite`, since FIRMS has no id |
-| `FireDistrictNotice` | `area_id, notified_at, detection_count` | Last fire notification per district, for the cooldown |
 
 ### Rules
 
@@ -82,7 +80,8 @@ the district, time (relative and IST), confidence, power, instrument and satelli
 WLD-2 caveat. The legend shows the count; the credits name NASA FIRMS.
 
 Push: `Satellite fire detection · <District>` with the number of heat signatures and the WLD-2
-caveat. Tapping opens the map tab. It uses the existing `alerts` Android channel.
+caveat. Tapping opens the map tab. It uses the `fires` Android channel, and only reaches readers who chose fires; apps older than
+1.0.2 (9) get it on `alerts`.
 
 ## 7. Failure modes
 
@@ -92,7 +91,6 @@ caveat. Tapping opens the map tab. It uses the existing `alerts` Android channel
 | Bad key / quota exhausted (FIRMS replies 200 with text) | Parser rejects the body; run fails. It is not read as "no fires" |
 | One product down (satellite safe mode) | Others stored; run `partial_success`, notes name the missing product |
 | `/map/fires` fails on the phone | Map still works; legend reads "fire data unavailable" |
-| Expo unreachable | District left pending; next 5-minute pass retries |
 
 ## 8. Decisions and open questions
 
@@ -109,4 +107,3 @@ written for this codebase, not copied.
   alerts). If either has a machine-readable feed, it should lead this module, and FIRMS
   should become the corroborating source.
 - Web map layer: not built (product owner, 2026-09-29).
-- A fire-specific Android channel, so readers can mute fires without muting flood warnings.

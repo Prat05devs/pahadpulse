@@ -108,7 +108,8 @@ package alongside `lucide-react`; their versions must remain aligned.
 | `tourism`    | tourist flow, Char Dham, carrying capacity                   | `modules/tourism.md`    |
 | `migration`  | Palayan Ayog survey rounds, district out-migration           | `modules/migration.md`  |
 | `governance` | budget allocations and derived district evidence             | `modules/governance.md` |
-| `wildfire`   | NASA FIRMS satellite fire detections, fire notifications     | `modules/wildfire.md`   |
+| `wildfire`   | NASA FIRMS satellite fire detections                         | `modules/wildfire.md`   |
+| `notifications` | who is told what, trip briefings, push delivery           | `modules/notifications.md` |
 | `assistant`  | "Ask Pahad Pulse": preset questions answered from our data  | `modules/assistant.md`  |
 
 ### Dependencies between modules
@@ -241,8 +242,8 @@ sequenceDiagram
   datasets->>alerts: parsed CAP entries
   alerts->>geography: resolve affected areas to district ids
   alerts->>alerts: upsert by source alert id, set expiry
-  alerts->>accounts: resolve subscribers for those districts
-  alerts-->>Subscribers: notification
+  notifications->>alerts: warnings not announced yet
+  notifications-->>Phones: everyone, or those who cover the district
 ```
 
 Alerts are **upserted by the source's own identifier**, never appended. A government body

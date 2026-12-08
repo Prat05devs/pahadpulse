@@ -24,9 +24,9 @@ information; this is safety information, and a wrong or stale alert is worse tha
 **Owns**
 - Alert records, their severity, their affected areas and their expiry
 - Deduplication and supersession of alerts across repeated ingestion
-- Subscriptions: which areas and severities a citizen wants to be told about, and delivery
 
 **Does not own**
+- Who is notified, and delivery — see `notifications.md`
 - The *measurement* that triggered a warning — see `hydromet.md`. A river level is an
   observation; "Ganga above danger mark at Haridwar" is an alert.
 - Road *status* — see `roads.md`. A closed road is a road fact; the notice about it is an alert.
@@ -227,7 +227,7 @@ alone. Colour-blind users and greyscale printouts must read the same urgency.
 | CAP feed unreachable | existing alerts continue until their own expiry, with a staleness note on the alerts page | never invent expiry; never blank the list |
 | Alert names a place we cannot resolve | nothing at district level; the alert appears in the state-wide list | queued for operators (ALR-4) |
 | Feed floods during a major event | list paginates; counters stay accurate | 60s cache absorbs the read spike |
-| Notification delivery fails | nothing | logged; best-effort by design (ALR-7) |
+| Notification delivery fails | nothing | retried until it expires; best-effort by design (ALR-7). See `notifications.md` |
 | Two sources report the same incident | two alerts, both with their authority shown | correct — we do not merge across authorities |
 
 ## 8. Decisions
