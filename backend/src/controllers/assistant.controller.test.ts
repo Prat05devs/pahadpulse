@@ -289,7 +289,7 @@ describe('answer: composed answers', () => {
     expect(result.text).toContain('Warnings: none active');
     expect(result.text).toContain('Weather: not available');
     expect(result.text).toContain('Satellite fire detections: 2 in the last 48 hours');
-    expect(result.text).toContain('Roads: not shown in the app yet');
+    expect(result.text).toContain('Roads: not available');
     expect(result.text).not.toMatch(/[{}]/);
     expect(result.text).not.toMatch(/\b(is safe|is unsafe|should not travel)\b/i);
   });

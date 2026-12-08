@@ -1444,8 +1444,8 @@ export const QUESTIONS: readonly Question[] = [
     resolver: about.statement,
     templates: {
       ok: {
-        en: "In the app, open Settings, then Notifications, and turn on New alert notifications. You'll be told when a new official warning is issued, and when satellites detect new fires in a district, at most once a day per district. A notification can be missed, so official channels remain the authority.",
-        hi: 'ऐप में सेटिंग्स, फिर नोटिफ़िकेशन खोलें और नई चेतावनी सूचनाएँ चालू करें। नई आधिकारिक चेतावनी जारी होने पर, और किसी ज़िले में उपग्रह से नई आग दिखने पर (हर ज़िले के लिए दिन में अधिकतम एक बार) आपको बताया जाएगा। सूचना छूट सकती है, इसलिए आधिकारिक माध्यम ही प्रमाण हैं।',
+        en: 'In the app, open Settings, then Notifications, and turn them on. Severe warnings and strong earthquakes are always sent. You choose the rest: other warnings, highway closures, smaller earthquakes and satellite fire detections, for the whole state or only your districts. Trip check can also send a briefing about an hour before you leave. A notification can be missed, so official channels remain the authority.',
+        hi: 'ऐप में सेटिंग्स, फिर सूचनाएँ खोलें और उन्हें चालू करें। गंभीर चेतावनियाँ और तेज़ भूकंप हमेशा भेजे जाते हैं। बाकी आप चुनते हैं: अन्य चेतावनियाँ, राजमार्ग बंद होना, छोटे भूकंप और उपग्रह से दिखी आग, पूरे राज्य के लिए या सिर्फ़ अपने ज़िलों के लिए। यात्रा जाँच से निकलने के लगभग एक घंटा पहले की जानकारी भी मँगा सकते हैं। सूचना छूट सकती है, इसलिए आधिकारिक माध्यम ही प्रमाण हैं।',
       },
     },
     followUps: ['alerts.active', 'fires.state'],
@@ -1473,8 +1473,8 @@ export const QUESTIONS: readonly Question[] = [
     resolver: about.statement,
     templates: {
       ok: {
-        en: "The figures come from official publishers: state and central government departments, the Census, the national warning systems, and public datasets such as NASA's. Pahad Pulse is independent and never creates or edits a figure; each one is shown with its publisher and the date it describes, and links to the original.",
-        hi: 'आँकड़े आधिकारिक प्रकाशकों से आते हैं: राज्य व केंद्र सरकार के विभाग, जनगणना, राष्ट्रीय चेतावनी प्रणालियाँ, और नासा जैसे सार्वजनिक डेटासेट। Pahad Pulse स्वतंत्र है और कोई आँकड़ा न बनाता है न बदलता है; हर आँकड़ा प्रकाशक और तिथि के साथ, मूल स्रोत के लिंक सहित दिखता है।',
+        en: "The figures come from official publishers: state and central government departments, the Census, the national warning systems, and public datasets such as NASA's. Pahad Pulse never creates or edits a figure; each one is shown with its publisher and the date it describes, and links to the original.",
+        hi: 'आँकड़े आधिकारिक प्रकाशकों से आते हैं: राज्य व केंद्र सरकार के विभाग, जनगणना, राष्ट्रीय चेतावनी प्रणालियाँ, और नासा जैसे सार्वजनिक डेटासेट। Pahad Pulse कोई आँकड़ा न बनाता है न बदलता है; हर आँकड़ा प्रकाशक और तिथि के साथ, मूल स्रोत के लिंक सहित दिखता है।',
       },
     },
     followUps: ['data.verify', 'data.sources', 'about.government'],
@@ -1768,8 +1768,8 @@ export const QUESTIONS: readonly Question[] = [
     resolver: about.statement,
     templates: {
       ok: {
-        en: 'No. Pahad Pulse is an independent platform. It is not affiliated with, endorsed by or operated by the Government of Uttarakhand, the Government of India or any of their departments. The information it shows comes from those departments and other official publishers, and every figure links back to them.',
-        hi: 'नहीं। Pahad Pulse एक स्वतंत्र प्लेटफ़ॉर्म है। यह उत्तराखंड सरकार, भारत सरकार या उनके किसी विभाग से संबद्ध, समर्थित या संचालित नहीं है। इसमें दिखाई जानकारी उन्हीं विभागों और अन्य आधिकारिक प्रकाशकों की है, और हर आँकड़ा उन तक लिंक करता है।',
+        en: 'No. Pahad Pulse is an independent app and does not represent a government entity. The information it shows comes from government departments and other official publishers, and every figure links back to them.',
+        hi: 'नहीं। Pahad Pulse एक स्वतंत्र ऐप है और किसी सरकारी संस्था का प्रतिनिधित्व नहीं करता। इसमें दिखाई जानकारी सरकारी विभागों और अन्य आधिकारिक प्रकाशकों की है, और हर आँकड़ा उन तक लिंक करता है।',
       },
     },
     followUps: ['data.official', 'about.what'],

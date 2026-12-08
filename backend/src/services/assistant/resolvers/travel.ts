@@ -228,7 +228,7 @@ export const travelCheck: Resolver = async ({ district }, now) => {
         r.status,
         text(r.slots.signal),
         { en: 'no closures reported to PWD', hi: 'PWD को कोई बंद सड़क दर्ज नहीं' },
-        { en: 'not shown in the app yet', hi: 'ऐप में अभी उपलब्ध नहीं' },
+        { en: 'not available', hi: 'उपलब्ध नहीं' },
       ),
     },
     facts: [...a.facts.slice(0, 1), ...w.facts.slice(0, 1), ...f.facts, ...r.facts.slice(0, 1)],

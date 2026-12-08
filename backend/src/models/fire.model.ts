@@ -1,7 +1,6 @@
 import { toIsoUtc } from '../utils/datetime.js';
 
 export const FIRE_DETECTIONS_TABLE = 'fire_detections';
-export const FIRE_DISTRICT_NOTICES_TABLE = 'fire_district_notices';
 
 export type FireConfidence = 'low' | 'nominal' | 'high';
 
@@ -37,15 +36,6 @@ export interface FireDetectionOut {
   acquiredAt: string;
   district: { slug: string; nameEn: string; nameHi: string | null };
   attribution: string;
-}
-
-/** A district with detections nobody has been told about, for the notification pass. */
-export interface PendingFireDistrictRow {
-  area_id: number;
-  slug: string;
-  name_en: string;
-  name_hi: string | null;
-  detections: number;
 }
 
 export function toFireDetection(row: FireDetectionRow): FireDetectionOut | null {

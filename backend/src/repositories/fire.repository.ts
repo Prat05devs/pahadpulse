@@ -3,12 +3,10 @@ import { err, ok, type Result } from 'neverthrow';
 import { db } from '../database/db.js';
 import {
   FIRE_DETECTIONS_TABLE,
-  FIRE_DISTRICT_NOTICES_TABLE,
   toFireDetection,
   type FireConfidence,
   type FireDetectionOut,
   type FireDetectionRow,
-  type PendingFireDistrictRow,
 } from '../models/fire.model.js';
 import { SOURCES_TABLE } from '../models/source.model.js';
 import { describeError } from '../utils/describe-error.js';
@@ -45,20 +43,6 @@ export interface IFireRepository {
   ): Promise<Result<number, RequestError>>;
   /** Detections from redistributable sources acquired within the last `hours`, newest first. */
   listRecent(hours: number): Promise<Result<FireDetectionOut[], RequestError>>;
-  /**
-   * Closes detections that will never be announced: low confidence, older than the window,
-   * from a source we may not republish, or in a district already notified within the
-   * cooldown. Resolves to the number settled.
-   */
-  settleUnannounced(
-    windowHours: number,
-    cooldownHours: number,
-    confidences: readonly string[],
-  ): Promise<Result<number, RequestError>>;
-  /** What remains after `settleUnannounced`: districts with detections to announce. */
-  listPendingDistricts(): Promise<Result<PendingFireDistrictRow[], RequestError>>;
-  /** Records the notice and marks that district's pending detections announced, in one go. */
-  recordNotice(areaId: number, detections: number): Promise<Result<void, RequestError>>;
 }
 
 class FireRepositoryImpl implements IFireRepository {
@@ -149,77 +133,6 @@ class FireRepositoryImpl implements IFireRepository {
       return ok(rows.map(toFireDetection).filter((row): row is FireDetectionOut => row !== null));
     } catch (error) {
       logger.error('listRecent failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  async settleUnannounced(
-    windowHours: number,
-    cooldownHours: number,
-    confidences: readonly string[],
-  ): Promise<Result<number, RequestError>> {
-    try {
-      const { rowCount } = await db.query(
-        `UPDATE ${FIRE_DETECTIONS_TABLE} f
-            SET notified_at = (now() AT TIME ZONE 'utc')
-           FROM ${SOURCES_TABLE} s
-          WHERE s.id = f.source_id
-            AND f.notified_at IS NULL
-            AND (
-              s.may_redistribute = FALSE
-              OR f.confidence <> ALL($3::varchar[])
-              OR f.acquired_at <= (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 hour')
-              OR EXISTS (
-                SELECT 1 FROM ${FIRE_DISTRICT_NOTICES_TABLE} n
-                 WHERE n.area_id = f.area_id
-                   AND n.notified_at > (now() AT TIME ZONE 'utc') - ($2 * INTERVAL '1 hour')
-              )
-            )`,
-        [windowHours, cooldownHours, [...confidences]],
-      );
-      return ok(rowCount ?? 0);
-    } catch (error) {
-      logger.error('settleUnannounced failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  async listPendingDistricts(): Promise<Result<PendingFireDistrictRow[], RequestError>> {
-    try {
-      const { rows } = await db.query<PendingFireDistrictRow>(
-        `SELECT a.id AS area_id, a.slug, a.name_en, a.name_hi, COUNT(*) AS detections
-           FROM ${FIRE_DETECTIONS_TABLE} f
-           JOIN areas a ON a.id = f.area_id
-          WHERE f.notified_at IS NULL
-          GROUP BY a.id, a.slug, a.name_en, a.name_hi
-          ORDER BY detections DESC`,
-      );
-      return ok(rows);
-    } catch (error) {
-      logger.error('listPendingDistricts failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  async recordNotice(areaId: number, detections: number): Promise<Result<void, RequestError>> {
-    try {
-      // One statement, so the notice and the marks cannot disagree after a failure.
-      await db.query(
-        `WITH notice AS (
-           INSERT INTO ${FIRE_DISTRICT_NOTICES_TABLE} (area_id, notified_at, detection_count)
-           VALUES ($1, (now() AT TIME ZONE 'utc'), $2)
-           ON CONFLICT (area_id) DO UPDATE SET
-             notified_at = EXCLUDED.notified_at,
-             detection_count = EXCLUDED.detection_count
-         )
-         UPDATE ${FIRE_DETECTIONS_TABLE}
-            SET notified_at = (now() AT TIME ZONE 'utc')
-          WHERE area_id = $1 AND notified_at IS NULL`,
-        [areaId, detections],
-      );
-      return ok(undefined);
-    } catch (error) {
-      logger.error('recordNotice failed', { areaId, error: describeError(error) });
       return err(ERRORS.DATABASE_ERROR);
     }
   }

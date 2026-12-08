@@ -25,21 +25,23 @@ export const CACHE_TTL = {
 export const CACHE_MAX_ENTRIES = 5000;
 
 /**
- * Per client address. Sized for people who share one: venue Wi-Fi at an event, an office, or
- * a mobile carrier's NAT pool can put dozens of readers behind a single IPv4 address, and the
- * app spends about twenty requests just opening. 3,000 per 15 minutes covers roughly sixty
- * such sessions; one abusive client at that ceiling is ~3 requests a second, nearly all
- * answered from the response cache. The website's own server-side calls are not counted
- * (see `ratelimit.middleware.ts`).
+ * Per client address. An Indian mobile carrier puts thousands of phones behind one IPv4
+ * address, the app spends about twenty requests opening, and a severe warning makes many of
+ * them open it at once: at 3,000 the neighbours of 150 readers would have been refused just
+ * then. 20,000 per 15 minutes is about a thousand openings; one abusive client at that ceiling
+ * is 22 requests a second, nearly all answered from the response cache, against the 330 a
+ * second measured on 2026-12-02. The website's own server-side calls are not counted (see
+ * `ratelimit.middleware.ts`).
  */
 export const RATE_LIMIT = {
   WINDOW_MS: 15 * 60 * 1000,
-  MAX_REQUESTS: 3000,
+  MAX_REQUESTS: 20_000,
 } as const;
 
 export const BODY_LIMIT = '1mb';
 
-export const CACHE_TTL_SOURCES = 60 * 60; // 1h — the registry changes rarely
+export const CACHE_TTL_SOURCES = 60; // 1m — the list carries each source's last check time
+export const CACHE_TTL_LIVE_VERSION = 20; // how late an open screen can learn of a change
 export const CACHE_TTL_LIVE_SOURCE_STATUS = 60; // 1m — upstream health should stay current
 
 /**
@@ -69,30 +71,74 @@ export const FRESHNESS_GRACE = { STALE_AFTER: 1, EXPIRED_AFTER: 3 } as const;
 export const INGESTION_RUN_TIMEOUT_SECONDS = 30 * 60;
 
 /**
- * Push notifications for new alerts (services/notification.service.ts).
+ * Sending notifications through Expo (services/notifications/).
  *
- * The window is what stops a server that was asleep, or a deploy after an outage, from
- * announcing everything it missed at once. Anything older than this is recorded as
- * announced without being sent — a three-hour nowcast from yesterday is not news.
+ * The limits are Expo's, checked 2026-12-08: 600 messages a second for the whole project, 100
+ * messages or 1,000 receipt ids in one request, receipts ready after about 15 minutes and
+ * deleted after 24 hours. https://docs.expo.dev/push-notifications/sending-notifications/
  */
 export const PUSH = {
   EXPO_URL: 'https://exp.host/--/api/v2/push/send',
   EXPO_RECEIPTS_URL: 'https://exp.host/--/api/v2/push/getReceipts',
-  /** Expo accepts up to 100 messages per request. */
-  BATCH_SIZE: 100,
-  /** Expo accepts up to 1,000 receipt IDs per request. */
-  RECEIPT_BATCH_SIZE: 1_000,
-  /** Expo recommends waiting this long before requesting a receipt. */
-  RECEIPT_DELAY_MINUTES: 15,
-  /** Expo removes receipts after 24 hours, so older tickets cannot be reconciled. */
-  RECEIPT_RETENTION_HOURS: 24,
-  ALERT_WINDOW_HOURS: 3,
-  /** A ceiling on one pass, so a burst of warnings cannot become an unbounded send. */
-  MAX_ALERTS_PER_RUN: 5,
+  /** This app's Expo identity (`owner` and `slug` in mobile/app.config.ts). */
+  EXPERIENCE: '@wtsolutions5s-team/wt-it-solutions',
   TIMEOUT_MS: 15_000,
-  /** How often the scheduler looks for warnings nobody has been told about. */
-  DISPATCH_MS: 5 * 60 * 1000,
+
+  BATCH_SIZE: 100,
+  /** Batches sent at once. Expo's own SDK uses six connections. */
+  PARALLEL_BATCHES: 6,
+  /** Kept under Expo's 600: one lakh devices take about three and a half minutes. */
+  MAX_PER_SECOND: 500,
+  /** Waits before re-sending a batch that failed, then the notification itself backs off. */
+  BATCH_RETRY_MS: [2_000, 4_000],
+  /** Doubles with each failure in a row, up to the maximum. */
+  BACKOFF_SECONDS: { FIRST: 10, MAX: 120 },
+  /** How long a sender holds a notification: longer than its slowest page, retries included. */
+  LEASE_SECONDS: 120,
+  /** How often the sender looks for something new when the queue is empty. */
+  POLL_MS: 5_000,
+
+  RECEIPT_BATCH_SIZE: 1_000,
+  MAX_RECEIPT_BATCHES: 200,
+  RECEIPT_DELAY_MINUTES: 15,
+  RECEIPT_RETENTION_HOURS: 24,
 } as const;
+
+/**
+ * What is worth a notification, and for how long (project/modules/notifications.md).
+ *
+ * Each window stops a server that was down from announcing everything it missed. The
+ * frequencies were measured on the real sources on 2026-12-08.
+ */
+export const NOTIFY = {
+  /** How often the scheduler looks for something to announce: every tick. */
+  INTERVAL_MS: 60 * 1000,
+  RECEIPTS_MS: 5 * 60 * 1000,
+  WARNING_WINDOW_HOURS: 3,
+  MAX_WARNINGS_PER_PASS: 20,
+  /** 42 of magnitude 4 or more in ten years around the state, and 4 of magnitude 5 or more. */
+  EARTHQUAKE_MIN_MAGNITUDE: 4,
+  EARTHQUAKE_EVERYONE_MAGNITUDE: 5,
+  EARTHQUAKE_WINDOW_HOURS: 6,
+  /**
+   * National and state highways only: 150 of the 2,359 closures PWD listed from June to
+   * December 2026. Announcing every village road would get the app muted.
+   */
+  ROAD_TYPES: ['NH', 'SH'],
+  ROAD_WINDOW_HOURS: 6,
+  /** PWD adds some closures days late. A closure older than this is not announced. */
+  ROAD_MAX_AGE_HOURS: 24,
+  /** A little over an hour, so a briefing arrives at least an hour before departure. */
+  TRIP_LEAD_MINUTES: 75,
+  MAX_TRIPS_PER_PASS: 50,
+  /** A saved trip counts its district as followed from this long before departure to after. */
+  TRIP_BEFORE_HOURS: 24,
+  TRIP_AFTER_HOURS: 24,
+  RETENTION_DAYS: 30,
+} as const;
+
+/** Trips one device can have saved at once. */
+export const MAX_TRIPS_PER_DEVICE = 5;
 
 /**
  * The in-process ingestion scheduler (services/ingestion/scheduler.ts).
@@ -105,11 +151,17 @@ export const PUSH = {
 export const INGESTION_SCHEDULE = {
   /** How often the scheduler checks for due jobs. Also the slack on every interval. */
   TICK_MS: 60 * 1000,
-  ALERTS_MS: 15 * 60 * 1000,
+  /**
+   * Every 2 to 3 minutes, once the tick of slack is taken off. Uttarakhand's warnings take
+   * effect the moment they are sent and most last under three hours (the ten in the feed on
+   * 2026-12-08), so every minute here is a minute less for the person being warned.
+   */
+  ALERTS_MS: 3 * 60 * 1000,
   GDACS_MS: 30 * 60 * 1000,
   WEATHER_MS: 60 * 60 * 1000,
   AIR_QUALITY_MS: 60 * 60 * 1000,
-  SEISMIC_MS: 60 * 60 * 1000,
+  // USGS updates its feed within minutes of an earthquake.
+  SEISMIC_MS: 10 * 60 * 1000,
   // A road can reopen within the hour; a slower poll would keep showing it closed.
   ROAD_CLOSURES_MS: 10 * 60 * 1000,
   // FIRMS publishes each satellite pass as it is processed, a few times an hour.
@@ -118,11 +170,28 @@ export const INGESTION_SCHEDULE = {
 } as const;
 
 /**
- * The run log keeps 90 days. It records every fetch of every source — about 200 a day with
- * road closures polled every ten minutes — and nothing reads runs that old; each source's
- * latest successful run is always kept, because freshness is computed from it.
+ * The run log keeps 30 days. It records every fetch of every source — about 1,000 a day with
+ * warnings polled every few minutes — and nothing reads runs that old; each source's latest
+ * successful run is always kept, because freshness is computed from it.
  */
-export const INGESTION_RUN_RETENTION_DAYS = 90;
+export const INGESTION_RUN_RETENTION_DAYS = 30;
+
+/**
+ * Feeds whose silence somebody must be told about, with how long each may go without a
+ * successful read. `GET /health/feeds` answers 503 past these, for an uptime monitor to act on.
+ * Each allows several missed polls, so one slow response upstream does not wake anyone.
+ */
+export const CRITICAL_FEEDS = [
+  { key: 'sachet-ndma', maxSilenceMinutes: 20 },
+  { key: 'pwd-uk-road-closures', maxSilenceMinutes: 45 },
+  { key: 'open-meteo', maxSilenceMinutes: 180 },
+] as const;
+
+/**
+ * `GET /health/feeds` also answers 503 once a notification has waited this long. One lakh
+ * devices take under four minutes, so a longer wait means sending has stopped.
+ */
+export const NOTIFICATIONS_LATE_AFTER_MINUTES = 15;
 
 /** Uttarakhand has exactly 13 districts. The seed asserts this (rule GEO-6). */
 export const UTTARAKHAND_DISTRICT_COUNT = 13;
@@ -188,6 +257,11 @@ export const SACHET = {
   POLYGON_URL: 'https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=',
   /** The state feed held 10 items when verified; this is a safety cap, not an expectation. */
   MAX_ITEMS_PER_RUN: 40,
+  /**
+   * A warning already read is read again only after this long, to pick up a cancellation.
+   * Between those, a poll fetches the index and whatever is new, not every document.
+   */
+  REREAD_MS: 15 * 60 * 1000,
   FETCH_TIMEOUT_MS: 20_000,
   FETCH_RETRIES: 2,
 } as const;
@@ -406,7 +480,7 @@ export const FIRMS = {
 export const CACHE_TTL_FIRES = 5 * 60;
 
 /**
- * Fire push notifications (services/notification.service.ts, `dispatchFireNotifications`).
+ * Fire notifications (services/notifications/announce.ts).
  *
  * At most one notification per district per cooldown. In a bad week in May, FIRMS reports
  * hundreds of hotspots a day across the state. A notification for each one would get the

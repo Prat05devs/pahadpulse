@@ -1,13 +1,19 @@
-import { INGESTION_RUN_RETENTION_DAYS, INGESTION_SCHEDULE, PUSH } from '../../config/constants.js';
+import { ok, type Result } from 'neverthrow';
+
+import {
+  INGESTION_RUN_RETENTION_DAYS,
+  INGESTION_SCHEDULE,
+  NOTIFY,
+} from '../../config/constants.js';
+import { DeviceRepository } from '../../repositories/device.repository.js';
+import { NotificationRepository } from '../../repositories/notification.repository.js';
 import { SourceRepository } from '../../repositories/source.repository.js';
 import { RunStatus } from '../../types/dataset.js';
 import { describeError } from '../../utils/describe-error.js';
+import type { RequestError } from '../../utils/errors.js';
 import createLogger from '../../utils/logger.js';
-import {
-  dispatchFireNotifications,
-  dispatchNewAlerts,
-  reconcilePushReceipts,
-} from '../notification.service.js';
+import { announceEvents, announceTrips, announceWarnings } from '../notifications/announce.js';
+import { reconcilePushReceipts } from '../notifications/receipts.js';
 import { rollupObservations } from '../observation-rollup.service.js';
 import { runSource } from './runner.js';
 
@@ -36,20 +42,49 @@ export interface ScheduledJob {
   /** Log name. For source jobs, the registry key the job ingests. */
   name: string;
   intervalMs: number;
-  /** The registry source this job ingests, or null for maintenance jobs. */
+  /** The registry source this job ingests, or null for a job that is a `task`. */
   sourceKey: string | null;
+  task?: () => Promise<Result<unknown, RequestError>>;
+}
+
+/** Keeps the tables that grow every day under control. */
+async function nightlyCleanup(): Promise<Result<unknown, RequestError>> {
+  const results = [
+    await rollupObservations(),
+    await SourceRepository.pruneRuns(INGESTION_RUN_RETENTION_DAYS),
+    await NotificationRepository.prune(NOTIFY.RETENTION_DAYS),
+  ];
+  return results.find((result) => result.isErr()) ?? ok(undefined);
+}
+
+/** Briefs travellers about to leave, and forgets the trips that are over. */
+async function tripBriefings(): Promise<Result<unknown, RequestError>> {
+  const briefed = await announceTrips();
+  const pruned = await DeviceRepository.pruneTrips(NOTIFY.TRIP_AFTER_HOURS);
+  return briefed.isErr() ? briefed : pruned;
 }
 
 /**
- * Order is priority: when several jobs are due at once (on boot, after a sleep), they run
- * one at a time in this order, so a flood warning never queues behind a weather refresh.
+ * Official warnings and telling people about them, in a lane of their own: a slow weather or
+ * road fetch can take minutes, and a flood warning must not wait behind it. In this order, so
+ * a warning is announced in the same pass that reads it.
  */
-export const SCHEDULED_JOBS: readonly ScheduledJob[] = [
-  // SACHET publishes 3-hour nowcasts; a slower cadence routinely shows expired warnings.
+export const URGENT_JOBS: readonly ScheduledJob[] = [
   { name: 'sachet-ndma', intervalMs: INGESTION_SCHEDULE.ALERTS_MS, sourceKey: 'sachet-ndma' },
+  {
+    name: 'announce-warnings',
+    intervalMs: NOTIFY.INTERVAL_MS,
+    sourceKey: null,
+    task: announceWarnings,
+  },
+  { name: 'trip-briefings', intervalMs: NOTIFY.INTERVAL_MS, sourceKey: null, task: tripBriefings },
+];
+
+/** Everything else, one at a time. Order is priority when several jobs are due at once. */
+export const ROUTINE_JOBS: readonly ScheduledJob[] = [
   // GDACS scores events over days; half-hourly keeps the scores current.
   { name: 'gdacs', intervalMs: INGESTION_SCHEDULE.GDACS_MS, sourceKey: 'gdacs' },
-  // USGS revises magnitude for hours after an event.
+  // Felt within seconds and looked up within minutes; USGS also revises magnitude for hours.
   {
     name: 'usgs-earthquakes',
     intervalMs: INGESTION_SCHEDULE.SEISMIC_MS,
@@ -58,11 +93,18 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = [
   // Fires spread within hours; each satellite pass is worth seeing as soon as FIRMS has it.
   { name: 'nasa-firms', intervalMs: INGESTION_SCHEDULE.FIRES_MS, sourceKey: 'nasa-firms' },
   // Road closures change within the hour, and a reopened road shown as closed is its own
-  // misinformation. Collected for validation but not served until PWD grants permission.
+  // misinformation.
   {
     name: 'pwd-uk-road-closures',
     intervalMs: INGESTION_SCHEDULE.ROAD_CLOSURES_MS,
     sourceKey: 'pwd-uk-road-closures',
+  },
+  // After the three sources it announces, and before the slower weather fetches.
+  {
+    name: 'announce-events',
+    intervalMs: NOTIFY.INTERVAL_MS,
+    sourceKey: null,
+    task: announceEvents,
   },
   // Open-Meteo refreshes its model hourly; faster polling re-reads unchanged numbers.
   { name: 'open-meteo', intervalMs: INGESTION_SCHEDULE.WEATHER_MS, sourceKey: 'open-meteo' },
@@ -71,10 +113,18 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = [
     intervalMs: INGESTION_SCHEDULE.AIR_QUALITY_MS,
     sourceKey: 'open-meteo-air-quality',
   },
-  // Keeps `observations` and the run log under the database's free-tier ceiling.
-  { name: 'observation-rollup', intervalMs: INGESTION_SCHEDULE.ROLLUP_MS, sourceKey: null },
-  // Tells the devices that asked about warnings the alert jobs above just stored.
-  { name: 'alert-notifications', intervalMs: PUSH.DISPATCH_MS, sourceKey: null },
+  {
+    name: 'nightly-cleanup',
+    intervalMs: INGESTION_SCHEDULE.ROLLUP_MS,
+    sourceKey: null,
+    task: nightlyCleanup,
+  },
+  {
+    name: 'push-receipts',
+    intervalMs: NOTIFY.RECEIPTS_MS,
+    sourceKey: null,
+    task: reconcilePushReceipts,
+  },
 ];
 
 /** `last_run_at` is a naive UTC string from the driver, as elsewhere in the repository. */
@@ -87,8 +137,8 @@ function parseUtc(value: string | null): Date | null {
 /**
  * When each job last ran, seeded from the run log so a restart does not re-ingest
  * everything and a long sleep catches up. Any trigger counts — a run from the CLI resets
- * the clock just as a scheduled one does. The rollup keeps no run log, so it is unseeded
- * and runs once on boot; it is idempotent.
+ * the clock just as a scheduled one does. Tasks keep no run log, so they are unseeded and run
+ * once on boot; each is idempotent.
  */
 export async function seedLastRuns(jobs: readonly ScheduledJob[]): Promise<Map<string, Date>> {
   const lastRuns = new Map<string, Date>();
@@ -125,21 +175,14 @@ export function dueJobs(
 }
 
 async function runJob(job: ScheduledJob): Promise<void> {
-  if (job.name === 'alert-notifications') {
-    await reconcilePushReceipts();
-    await dispatchNewAlerts();
-    await dispatchFireNotifications();
-    return;
-  }
-  if (job.sourceKey === null) {
-    await rollupObservations();
-    // Same nightly slot: the run log is the other table that would otherwise grow forever.
-    const pruned = await SourceRepository.pruneRuns(INGESTION_RUN_RETENTION_DAYS);
-    if (pruned.isOk() && pruned.value > 0) {
-      logger.info('pruned old ingestion runs', { deleted: pruned.value });
+  if (job.task !== undefined) {
+    const result = await job.task();
+    if (result.isErr()) {
+      logger.warn('scheduled task failed', { job: job.name, code: result.error.code });
     }
     return;
   }
+  if (job.sourceKey === null) return;
   const report = await runSource(job.sourceKey, 'scheduler');
   if (report.isErr()) {
     logger.error('scheduled run could not start', { job: job.name, code: report.error.code });
@@ -180,7 +223,8 @@ export interface Scheduler {
   stop(): Promise<void>;
 }
 
-export function startScheduler(jobs: readonly ScheduledJob[] = SCHEDULED_JOBS): Scheduler {
+/** One lane: its jobs run one at a time, independently of any other lane. */
+function startLane(jobs: readonly ScheduledJob[]): Scheduler {
   let stopped = false;
   let inFlight: Promise<void> = Promise.resolve();
   let busy = false;
@@ -215,6 +259,17 @@ export function startScheduler(jobs: readonly ScheduledJob[] = SCHEDULED_JOBS): 
       clearInterval(timer);
       await inFlight;
       logger.info('scheduler stopped');
+    },
+  };
+}
+
+export function startScheduler(
+  lanes: readonly (readonly ScheduledJob[])[] = [URGENT_JOBS, ROUTINE_JOBS],
+): Scheduler {
+  const running = lanes.map(startLane);
+  return {
+    stop: async () => {
+      await Promise.all(running.map((lane) => lane.stop()));
     },
   };
 }

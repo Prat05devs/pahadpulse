@@ -1,27 +1,39 @@
 import { err, ok, type Result } from 'neverthrow';
 
 import { db } from '../database/db.js';
-import { ALERTS_TABLE, ALERT_AREAS_TABLE, STATE_ONLY_WHEN_ALONE } from '../models/alert.model.js';
+import { AREAS_TABLE } from '../models/area.model.js';
 import {
   DEVICE_TOKENS_TABLE,
+  DEVICE_TRIPS_TABLE,
   PUSH_NOTIFICATION_TICKETS_TABLE,
   type DeviceLanguage,
   type DevicePlatform,
-  type DeviceTokenRow,
-  type PendingAlertRow,
   type PushNotificationTicketRow,
 } from '../models/device.model.js';
-import { SOURCES_TABLE } from '../models/source.model.js';
+import type { SelectableTopic } from '../types/notification.js';
 import { describeError } from '../utils/describe-error.js';
 import { ERRORS, type RequestError } from '../utils/errors.js';
 import createLogger from '../utils/logger.js';
 
 const logger = createLogger('@device.repository');
 
+export interface DeviceTripInput {
+  destination: string;
+  district: string;
+  /** UTC `YYYY-MM-DD HH:MM:SS`. */
+  departsAt: string;
+}
+
+/** Everything the server knows about a device. Each registration replaces all of it. */
 export interface RegisterDeviceInput {
   token: string;
   platform: DevicePlatform;
   language: DeviceLanguage;
+  /** Null from an app older than notification choices (migration 073). */
+  topics: readonly SelectableTopic[] | null;
+  /** District slugs. Null means all of Uttarakhand. */
+  districts: readonly string[] | null;
+  trips: readonly DeviceTripInput[];
 }
 
 export interface PushTicketInput {
@@ -32,41 +44,76 @@ export interface PushTicketInput {
 export interface IDeviceRepository {
   register(input: RegisterDeviceInput): Promise<Result<void, RequestError>>;
   unregister(token: string): Promise<Result<void, RequestError>>;
-  listActiveTokens(): Promise<Result<DeviceTokenRow[], RequestError>>;
   disableTokens(tokens: readonly string[]): Promise<Result<number, RequestError>>;
+  pruneTrips(departedHoursAgo: number): Promise<Result<number, RequestError>>;
   savePushTickets(tickets: readonly PushTicketInput[]): Promise<Result<number, RequestError>>;
+  /** Tickets old enough to have a receipt, in id order after `afterTicketId`. */
   listPendingPushTickets(
     minimumAgeMinutes: number,
-    retentionHours: number,
+    afterTicketId: string,
     limit: number,
   ): Promise<Result<PushNotificationTicketRow[], RequestError>>;
   deletePushTickets(ticketIds: readonly string[]): Promise<Result<number, RequestError>>;
   prunePushTickets(retentionHours: number): Promise<Result<number, RequestError>>;
-  listPendingAlerts(
-    withinHours: number,
-    limit: number,
-  ): Promise<Result<PendingAlertRow[], RequestError>>;
-  markNotified(alertIds: readonly number[]): Promise<Result<void, RequestError>>;
-  settleUnnotifiable(withinHours: number): Promise<Result<number, RequestError>>;
 }
 
 class DeviceRepositoryImpl implements IDeviceRepository {
   /**
-   * Registering the same token twice is the normal case, not an error: the app re-registers
-   * on every launch, because a push token can rotate without the reader doing anything. The
-   * upsert also clears `disabled_at`, which is what makes a reinstall start working again.
+   * Registering the same token twice is the normal case, not an error: the app registers again
+   * when a choice changes and at least once a day, because a push token can rotate without the
+   * reader doing anything. The upsert also clears `disabled_at`, which is what makes a
+   * reinstall start working again.
+   *
+   * One statement, so a device is never left with new choices and old trips. A district slug
+   * that matches nothing is ignored; if none match, `array_agg` gives NULL, which is the whole
+   * state. Too many warnings is the safer mistake than none.
    */
   async register(input: RegisterDeviceInput): Promise<Result<void, RequestError>> {
     try {
       await db.query(
-        `INSERT INTO ${DEVICE_TOKENS_TABLE} (token, platform, language)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (token) DO UPDATE SET
-           platform    = EXCLUDED.platform,
-           language    = EXCLUDED.language,
-           disabled_at = NULL,
-           updated_at  = (now() AT TIME ZONE 'utc')`,
-        [input.token, input.platform, input.language],
+        `WITH device AS (
+           INSERT INTO ${DEVICE_TOKENS_TABLE} (token, platform, language, topics, area_ids)
+           VALUES ($1, $2, $3, $4::varchar[],
+                   (SELECT array_agg(id) FROM ${AREAS_TABLE}
+                     WHERE type = 'district' AND slug = ANY($5::varchar[])))
+           ON CONFLICT (token) DO UPDATE SET
+             platform    = EXCLUDED.platform,
+             language    = EXCLUDED.language,
+             topics      = EXCLUDED.topics,
+             area_ids    = EXCLUDED.area_ids,
+             disabled_at = NULL,
+             updated_at  = (now() AT TIME ZONE 'utc')
+           RETURNING id
+         ),
+         wanted AS (
+           SELECT device.id AS device_id, v.destination, a.id AS area_id, v.departs_at
+             FROM device
+            CROSS JOIN unnest($6::varchar[], $7::varchar[], $8::timestamp[])
+                    AS v(destination, district, departs_at)
+             JOIN ${AREAS_TABLE} a ON a.type = 'district' AND a.slug = v.district
+         ),
+         removed AS (
+           DELETE FROM ${DEVICE_TRIPS_TABLE} t
+            USING device
+            WHERE t.device_id = device.id
+              AND NOT EXISTS (
+                SELECT 1 FROM wanted w
+                 WHERE w.destination = t.destination AND w.departs_at = t.departs_at
+              )
+         )
+         INSERT INTO ${DEVICE_TRIPS_TABLE} (device_id, destination, area_id, departs_at)
+         SELECT device_id, destination, area_id, departs_at FROM wanted
+         ON CONFLICT DO NOTHING`,
+        [
+          input.token,
+          input.platform,
+          input.language,
+          input.topics,
+          input.districts,
+          input.trips.map((trip) => trip.destination),
+          input.trips.map((trip) => trip.district),
+          input.trips.map((trip) => trip.departsAt),
+        ],
       );
       return ok(undefined);
     } catch (error) {
@@ -86,22 +133,7 @@ class DeviceRepositoryImpl implements IDeviceRepository {
     }
   }
 
-  async listActiveTokens(): Promise<Result<DeviceTokenRow[], RequestError>> {
-    try {
-      const { rows } = await db.query<DeviceTokenRow>(
-        `SELECT id, token, platform, language, disabled_at, created_at, updated_at
-           FROM ${DEVICE_TOKENS_TABLE}
-          WHERE disabled_at IS NULL
-          ORDER BY id`,
-      );
-      return ok(rows);
-    } catch (error) {
-      logger.error('listActiveTokens failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  /** Expo said these tokens no longer exist. Recorded, not deleted — see the migration. */
+  /** Expo said these tokens no longer exist. Recorded, not deleted (migration 054). */
   async disableTokens(tokens: readonly string[]): Promise<Result<number, RequestError>> {
     if (tokens.length === 0) return ok(0);
     try {
@@ -119,7 +151,25 @@ class DeviceRepositoryImpl implements IDeviceRepository {
     }
   }
 
-  /** Persists successful send tickets so the provider handoff can be verified later. */
+  async pruneTrips(departedHoursAgo: number): Promise<Result<number, RequestError>> {
+    try {
+      const { rowCount } = await db.query(
+        `DELETE FROM ${DEVICE_TRIPS_TABLE}
+          WHERE departs_at <= (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 hour')`,
+        [departedHoursAgo],
+      );
+      return ok(rowCount ?? 0);
+    } catch (error) {
+      logger.error('pruneTrips failed', { error: describeError(error) });
+      return err(ERRORS.DATABASE_ERROR);
+    }
+  }
+
+  /**
+   * Persists successful send tickets so the provider handoff can be verified later. Joined to
+   * the devices because one that unregistered while its message was in flight would otherwise
+   * fail the whole batch on the foreign key.
+   */
   async savePushTickets(
     tickets: readonly PushTicketInput[],
   ): Promise<Result<number, RequestError>> {
@@ -127,7 +177,9 @@ class DeviceRepositoryImpl implements IDeviceRepository {
     try {
       const { rowCount } = await db.query(
         `INSERT INTO ${PUSH_NOTIFICATION_TICKETS_TABLE} (ticket_id, device_token)
-         SELECT * FROM unnest($1::varchar[], $2::varchar[])
+         SELECT v.ticket_id, d.token
+           FROM unnest($1::varchar[], $2::varchar[]) AS v(ticket_id, token)
+           JOIN ${DEVICE_TOKENS_TABLE} d ON d.token = v.token
          ON CONFLICT (ticket_id) DO NOTHING`,
         [tickets.map((ticket) => ticket.ticketId), tickets.map((ticket) => ticket.token)],
       );
@@ -138,21 +190,20 @@ class DeviceRepositoryImpl implements IDeviceRepository {
     }
   }
 
-  /** Tickets become queryable after Expo's recommended receipt delay. */
   async listPendingPushTickets(
     minimumAgeMinutes: number,
-    retentionHours: number,
+    afterTicketId: string,
     limit: number,
   ): Promise<Result<PushNotificationTicketRow[], RequestError>> {
     try {
       const { rows } = await db.query<PushNotificationTicketRow>(
-        `SELECT ticket_id, device_token, created_at
+        `SELECT ticket_id, device_token
            FROM ${PUSH_NOTIFICATION_TICKETS_TABLE}
-          WHERE created_at <= (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 minute')
-            AND created_at > (now() AT TIME ZONE 'utc') - ($2 * INTERVAL '1 hour')
-          ORDER BY created_at ASC
+          WHERE ticket_id > $2
+            AND created_at <= (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 minute')
+          ORDER BY ticket_id
           LIMIT $3`,
-        [minimumAgeMinutes, retentionHours, limit],
+        [minimumAgeMinutes, afterTicketId, limit],
       );
       return ok(rows);
     } catch (error) {
@@ -186,100 +237,6 @@ class DeviceRepositoryImpl implements IDeviceRepository {
       return ok(rowCount ?? 0);
     } catch (error) {
       logger.error('prunePushTickets failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  /**
-   * Warnings that have not been announced yet.
-   *
-   * Three filters, each load-bearing:
-   *   - `may_redistribute` — DS-6 applies to a notification exactly as it does to the API. A
-   *     source we may not republish must not be republished to a lock screen either.
-   *   - still in force — a warning that expired while the server slept is not news.
-   *   - `issued_at` inside the window — a run after a long outage announces what is current,
-   *     not everything it missed. The rest are marked as announced without being sent.
-   */
-  async listPendingAlerts(
-    withinHours: number,
-    limit: number,
-  ): Promise<Result<PendingAlertRow[], RequestError>> {
-    try {
-      const { rows } = await db.query<PendingAlertRow>(
-        `SELECT a.id, a.headline, a.severity::text AS severity, a.type::text AS type,
-                a.issued_at, a.expires_at,
-                (SELECT array_agg(ar.name_en ORDER BY ar.name_en)
-                   FROM ${ALERT_AREAS_TABLE} aa
-                   JOIN areas ar ON ar.id = aa.area_id
-                  WHERE aa.alert_id = a.id
-                    AND ${STATE_ONLY_WHEN_ALONE}) AS area_names
-           FROM ${ALERTS_TABLE} a
-           JOIN ${SOURCES_TABLE} s ON s.id = a.source_id
-          WHERE a.notified_at IS NULL
-            AND s.may_redistribute = TRUE
-            AND a.status = 'active'
-            AND (a.expires_at IS NULL OR a.expires_at > (now() AT TIME ZONE 'utc'))
-            AND a.issued_at > (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 hour')
-          ORDER BY a.issued_at ASC
-          LIMIT $2`,
-        [withinHours, limit],
-      );
-      return ok(rows);
-    } catch (error) {
-      logger.error('listPendingAlerts failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  /**
-   * Marks alerts announced.
-   *
-   * Called for alerts that were sent AND for ones deliberately skipped (expired, outside the
-   * window, from a source we may not republish). Anything left NULL would be reconsidered on
-   * every tick forever.
-   */
-  async markNotified(alertIds: readonly number[]): Promise<Result<void, RequestError>> {
-    if (alertIds.length === 0) return ok(undefined);
-    try {
-      await db.query(
-        `UPDATE ${ALERTS_TABLE}
-            SET notified_at = (now() AT TIME ZONE 'utc')
-          WHERE id = ANY($1::int[])`,
-        [[...alertIds]],
-      );
-      return ok(undefined);
-    } catch (error) {
-      logger.error('markNotified failed', { error: describeError(error) });
-      return err(ERRORS.DATABASE_ERROR);
-    }
-  }
-
-  /**
-   * Closes out warnings that will never be announced: expired before anyone could be told,
-   * older than the window, or from a source we may not republish.
-   *
-   * Without this they stay `notified_at IS NULL` forever, and the partial index that makes
-   * the pending query cheap grows to hold every alert the system has ever stored.
-   */
-  async settleUnnotifiable(withinHours: number): Promise<Result<number, RequestError>> {
-    try {
-      const { rowCount } = await db.query(
-        `UPDATE ${ALERTS_TABLE} a
-            SET notified_at = (now() AT TIME ZONE 'utc')
-           FROM ${SOURCES_TABLE} s
-          WHERE s.id = a.source_id
-            AND a.notified_at IS NULL
-            AND (
-              s.may_redistribute = FALSE
-              OR a.status <> 'active'
-              OR (a.expires_at IS NOT NULL AND a.expires_at <= (now() AT TIME ZONE 'utc'))
-              OR a.issued_at <= (now() AT TIME ZONE 'utc') - ($1 * INTERVAL '1 hour')
-            )`,
-        [withinHours],
-      );
-      return ok(rowCount ?? 0);
-    } catch (error) {
-      logger.error('settleUnnotifiable failed', { error: describeError(error) });
       return err(ERRORS.DATABASE_ERROR);
     }
   }

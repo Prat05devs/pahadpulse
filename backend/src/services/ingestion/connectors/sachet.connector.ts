@@ -6,7 +6,7 @@ import { AlertRepository } from '../../../repositories/alert.repository.js';
 import { AreaRepository } from '../../../repositories/area.repository.js';
 import { AreaType } from '../../../types/area.js';
 import { toDateOnly, toMysqlUtcDatetime } from '../../../utils/datetime.js';
-import type { RequestError } from '../../../utils/errors.js';
+import { ERRORS, type RequestError } from '../../../utils/errors.js';
 import {
   countPositions,
   geometryCentroid,
@@ -82,11 +82,20 @@ export function fetchSachet(target: SachetResource): Promise<Result<string, Requ
   return fetchText(url, options);
 }
 
-class SachetConnector implements SourceConnector {
+export class SachetConnector implements SourceConnector {
   readonly sourceKey = 'sachet-ndma';
   readonly ownerModule = 'alerts';
   readonly isAvailable = true;
   readonly unavailableReason = null;
+
+  /**
+   * When each warning in the feed was last read successfully, with its dates. In memory on
+   * purpose: after a restart everything is read once more, which is the safe direction.
+   */
+  private readonly lastRead = new Map<
+    string,
+    { at: number; pubDate: string; vintage: string | null }
+  >();
 
   async fetch(context: ConnectorContext): Promise<Result<ConnectorOutcome, RequestError>> {
     const indexText = await fetchSachet({ resource: 'feed' });
@@ -107,9 +116,31 @@ class SachetConnector implements SourceConnector {
     let rejected = 0;
     let filtered = 0;
     let withGeometry = 0;
+    let unchanged = 0;
     let latestVintage: string | null = null;
+    const noteVintage = (vintage: string | null): void => {
+      if (vintage !== null && (latestVintage === null || vintage > latestVintage)) {
+        latestVintage = vintage;
+      }
+    };
+
+    const listed = new Set(items.value.map((item) => item.identifier));
+    for (const identifier of this.lastRead.keys()) {
+      if (!listed.has(identifier)) this.lastRead.delete(identifier);
+    }
 
     for (const item of items.value.slice(0, SACHET.MAX_ITEMS_PER_RUN)) {
+      const previous = this.lastRead.get(item.identifier);
+      if (
+        previous !== undefined &&
+        previous.pubDate === item.pubDate &&
+        context.now.getTime() - previous.at < SACHET.REREAD_MS
+      ) {
+        unchanged += 1;
+        noteVintage(previous.vintage);
+        continue;
+      }
+
       // Sequential for the same reason as the IMD connector: a small bounded feed, and
       // three requests per item in parallel would hammer one government host.
       const outcome = await this.processItem(
@@ -118,17 +149,20 @@ class SachetConnector implements SourceConnector {
         districtNames.value,
         context,
       );
+      // A warning that could not be read is left out, so the next poll tries it again.
+      if (outcome.kind !== 'rejected') {
+        this.lastRead.set(item.identifier, {
+          at: context.now.getTime(),
+          pubDate: item.pubDate,
+          vintage: outcome.kind === 'written' ? outcome.vintage : null,
+        });
+      }
 
       switch (outcome.kind) {
         case 'written':
           written += 1;
           if (outcome.hadGeometry) withGeometry += 1;
-          if (
-            outcome.vintage !== null &&
-            (latestVintage === null || outcome.vintage > latestVintage)
-          ) {
-            latestVintage = outcome.vintage;
-          }
+          noteVintage(outcome.vintage);
           break;
         case 'cancelled':
           written += 1;
@@ -142,13 +176,21 @@ class SachetConnector implements SourceConnector {
       }
     }
 
+    // The index loaded but not one warning in it could be read: SACHET has changed its
+    // documents or is refusing us. Passing as a partial success would keep the feed looking
+    // healthy while it delivered nothing.
+    if (rejected > 0 && written + filtered + unchanged === 0) {
+      return err(ERRORS.UPSTREAM_RESPONSE_INVALID);
+    }
+
     return ok({
       rowsWritten: written,
       rowsRejected: rejected,
       vintage: latestVintage,
       notes:
         `Processed ${items.value.length} feed item(s) (capped at ${SACHET.MAX_ITEMS_PER_RUN}); ` +
-        `${written} written (${withGeometry} with geometry), ${rejected} rejected, ${filtered} filtered.`,
+        `${written} written (${withGeometry} with geometry), ${rejected} rejected, ${filtered} filtered, ` +
+        `${unchanged} read recently.`,
     });
   }
 
