@@ -257,6 +257,14 @@ This data changes only when the government re-notifies boundaries or OSM volunte
 roads, so a missed week costs nothing visible. The status check is the part that matters,
 because it is how a stopped scheduler gets noticed.
 
+The Roads map's highway lines are a file in the website, not in the database. Rebuild it on a
+development machine when highways are added or renumbered, then commit it and deploy the web
+app. It leaves the old file alone if OpenStreetMap's servers are busy; run it again later.
+
+```bash
+cd backend && npx tsx scripts/build-highway-lines.ts   # writes web/public/data/uttarakhand-highways.json
+```
+
 The production image deliberately retains devDependencies, scripts, and SQL source files:
 the migration and ingestion CLIs require `tsx`, and TypeScript does not copy SQL assets.
 

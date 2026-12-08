@@ -1,5 +1,10 @@
 import { apiClient } from '@/lib/api';
-import { RoadClosuresReportSchema, RoadNetworkSchema } from './schemas';
+import {
+  HighwayLinesSchema,
+  RoadClosuresReportSchema,
+  RoadNetworkSchema,
+  type HighwayLines,
+} from './schemas';
 
 /**
  * The National and State Highways running through Uttarakhand.
@@ -21,4 +26,11 @@ export async function fetchRoadClosures(district?: string) {
   return apiClient.get(`/roads/closures${query}`, RoadClosuresReportSchema, {
     next: { revalidate: 60 },
   });
+}
+
+/** Every highway's line and the state's outline, for the 3D map. A static file on this site. */
+export async function fetchHighwayLines(): Promise<HighwayLines> {
+  const response = await fetch('/data/uttarakhand-highways.json');
+  if (!response.ok) throw new Error(`Highway lines unavailable (${response.status})`);
+  return HighwayLinesSchema.parse(await response.json());
 }

@@ -14,7 +14,8 @@
  * Google's textured 3D Tiles are a paid product with no free equivalent, and for a hazard
  * map the landform is what matters, not building facades.
  */
-export const TERRAIN_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const TERRAIN_TILES =
+  'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const TERRAIN_MAX_ZOOM = 15;
 export const TERRAIN_TILE_SIZE = 256;
 
@@ -112,14 +113,12 @@ export const DISTRICT_BORDER_CASING = '#0B2A26';
  * a warning, and reusing the severity reds would imply a road is in trouble merely by being
  * drawn.
  *
- * The state-highway yellow is a vibrant one, chosen to catch the eye. Bright yellow is the
- * hardest colour to keep legible on this basemap — the plains render near-white and the
- * terrain is tan — so the road layers draw it over a dark casing rather than desaturating
- * it. That keeps the colour as vivid as intended while still giving the line an edge.
+ * Gold is hard to keep legible on pale plains and tan terrain, so the road layers draw both
+ * networks over a dark casing rather than dulling the colour.
  */
 export const ROAD_COLORS: Record<'NH' | 'SH', string> = {
   NH: '#1D4ED8',
-  SH: '#FFEB00',
+  SH: '#FFC61A',
 };
 
 /** Drawn under the highway lines so a bright colour still has an edge on pale ground. */

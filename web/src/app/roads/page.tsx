@@ -281,9 +281,9 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
                 Highway network
               </h2>
               <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-                The National (blue) and State (gold) highways drawn over the terrain. This map shows
-                which highways exist, not whether they are open — for status, see the closures
-                above.
+                National (blue) and State (gold) highways over the mountains they cross. Tap a
+                highway on the map or in the lists to follow it. This shows which highways exist,
+                not whether they are open; for status, see the closures above.
               </p>
             </div>
             {networkError !== null ? (
@@ -294,7 +294,7 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
             <HighwayExplorer network={network} districts={districts} />
             {attribution !== null ? (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Highway references from{' '}
+                Highway lines and numbers from{' '}
                 <a
                   href={attribution.url ?? 'https://www.openstreetmap.org'}
                   target="_blank"

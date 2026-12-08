@@ -257,3 +257,14 @@ never parsed or stored; the test fixture is redacted.
 **API.** `GET /api/roads/closures?district=<slug>` → `{ available, unavailableReason
 ('not_permitted' | 'never_checked' | 'stale' | null), checkedAt, closures, recentlyReopened,
 source }`. Cached 2 minutes.
+
+## 11. The 3D highway map (web)
+
+`features/roads/components/highway-map.tsx` draws one line per National and State Highway over
+MapLibre terrain. The lines and the state outline come from `web/public/data/uttarakhand-highways.json`,
+built from OpenStreetMap by `backend/scripts/build-highway-lines.ts` (see operations.md), not from
+the basemap: its tiles carry a road's number only when zoomed in, which left most of the network
+undrawn at state scale. The list of highways and their extents still come from `GET /api/roads`.
+
+The map shows which highways exist, never whether one is open (RD-1). PWD closures have no
+coordinates, so they are not drawn on it.

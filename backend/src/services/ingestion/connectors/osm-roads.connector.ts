@@ -145,8 +145,8 @@ class OsmRoadsConnector implements SourceConnector {
       `area(${3600000000 + OVERPASS.STATE_RELATION_ID})->.uk;`,
       'way["highway"~"^(motorway|trunk|primary|secondary)$"]["ref"](area.uk);',
       // `out tags bb` — tags plus each way's bounding box, NOT `out geom`. The extent is
-      // all the map needs to frame a highway, and full geometry would be many times the
-      // payload to draw a line the basemap already has.
+      // all the API serves. The lines the website draws are a static file, built separately by
+      // `scripts/build-highway-lines.ts`.
       'out tags bb;',
     ].join('\n');
 

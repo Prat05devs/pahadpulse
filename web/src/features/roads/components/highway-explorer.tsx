@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { TerrainMap } from '@/features/map';
 import { ROAD_COLORS } from '@/features/map/constants';
 import type { DistrictCollection } from '@/features/map/schemas';
 import type { RoadNetwork, RoadRoute } from '../schemas';
+import { HighwayMap } from './highway-map';
 
 interface HighwayExplorerProps {
   network: RoadNetwork | null;
@@ -66,11 +66,14 @@ function HighwayList({
                     onSelect(route);
                   }}
                   aria-pressed={isSelected}
-                  title={`${route.ref} — ${route.segmentCount} tagged segment(s) in Uttarakhand`}
                   className="rounded-md border px-2.5 py-1.5 font-mono text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   style={
                     isSelected
-                      ? { backgroundColor: color, borderColor: color, color: '#fff' }
+                      ? {
+                          backgroundColor: color,
+                          borderColor: color,
+                          color: route.network === 'NH' ? '#fff' : '#1f1a00',
+                        }
                       : undefined
                   }
                 >
@@ -94,6 +97,7 @@ function HighwayList({
  */
 export function HighwayExplorer({ network, districts }: HighwayExplorerProps) {
   const [selected, setSelected] = useState<RoadRoute | null>(null);
+  const mapRef = useRef<HTMLDivElement | null>(null);
 
   const select = (route: RoadRoute) => {
     // Clicking the selected highway again clears it — the only way back to the whole
@@ -101,40 +105,50 @@ export function HighwayExplorer({ network, districts }: HighwayExplorerProps) {
     setSelected((current) => (current?.ref === route.ref ? null : route));
   };
 
+  /** On a phone the lists sit a screen below the map, where the result would go unseen. */
+  const selectFromList = (route: RoadRoute) => {
+    select(route);
+    mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const selectRef = (ref: string | null) => {
+    const route = [...(network?.national ?? []), ...(network?.state ?? [])].find(
+      (candidate) => candidate.ref === ref
+    );
+    if (route === undefined) setSelected(null);
+    else select(route);
+  };
+
   return (
     <div className="space-y-4">
-      {districts !== null && (
-        <div className="relative">
-          <TerrainMap
-            districts={districts}
-            alerts={null}
-            highlightRoads
-            navigateOnClick={false}
-            selectedRoadRef={selected?.ref ?? null}
-            selectedRoadBounds={selected?.bounds ?? null}
-            className="h-[440px] sm:h-[540px] lg:h-[600px]"
-          />
+      <div ref={mapRef} className="relative scroll-mt-20">
+        <HighwayMap
+          districts={districts}
+          selectedRef={selected?.ref ?? null}
+          selectedBounds={selected?.bounds ?? null}
+          onSelect={selectRef}
+          className="h-[460px] sm:h-[560px] lg:h-[640px]"
+        />
 
-          {selected !== null && (
-            <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-surface/95 py-1.5 pl-4 pr-1.5 shadow-card backdrop-blur">
-              <span className="font-mono text-sm font-semibold">{selected.ref}</span>
-              <span className="text-xs text-muted-foreground">
-                {selected.segmentCount} segment{selected.segmentCount === 1 ? '' : 's'} in state
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelected(null);
-                }}
-                aria-label="Show the whole highway network"
-                className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition hover:bg-surface-hover hover:text-text-light"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+        {selected !== null && (
+          <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full border border-border bg-surface/95 py-1 pl-4 pr-1 shadow-card backdrop-blur">
+            <span className="text-sm font-semibold">{selected.ref}</span>
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              {selected.network === 'NH' ? 'National highway' : 'State highway'}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+              }}
+              aria-label="Show the whole highway network"
+              className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-surface-hover hover:text-text-light"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {network !== null && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -144,7 +158,7 @@ export function HighwayExplorer({ network, districts }: HighwayExplorerProps) {
             routes={network.national}
             color={ROAD_COLORS.NH}
             selectedRef={selected?.ref ?? null}
-            onSelect={select}
+            onSelect={selectFromList}
           />
           <HighwayList
             title="State Highways (SH)"
@@ -152,7 +166,7 @@ export function HighwayExplorer({ network, districts }: HighwayExplorerProps) {
             routes={network.state}
             color={ROAD_COLORS.SH}
             selectedRef={selected?.ref ?? null}
-            onSelect={select}
+            onSelect={selectFromList}
           />
         </div>
       )}

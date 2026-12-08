@@ -14,8 +14,6 @@ import {
   DISTRICT_BORDER_CASING,
   DIVISION_COLORS,
   SEVERITY_COLORS,
-  ROAD_CASING,
-  ROAD_COLORS,
   SEVERITY_LABELS,
   TERRAIN_EXAGGERATION,
   TERRAIN_MAX_ZOOM,
@@ -57,20 +55,6 @@ interface TerrainMapProps {
   /** Frame the map on the active alerts rather than the whole state. */
   fitToAlerts?: boolean;
   /**
-   * Pick the National and State Highways out of the basemap and draw them in the network's
-   * own colours. Uses the basemap's `ref` tags rather than our own geometry — the highway
-   * lines are already in the vector tiles, so re-serving thousands of ways to redraw what
-   * the client has would be pure waste.
-   */
-  highlightRoads?: boolean;
-  /**
-   * When set, only this highway stays highlighted and the map frames its extent. Everything
-   * else in the network drops back so the selected route is unambiguous.
-   */
-  selectedRoadRef?: string | null;
-  /** Extent of `selectedRoadRef`, as [west, south, east, north]. */
-  selectedRoadBounds?: [number, number, number, number] | null;
-  /**
    * Move the map's own chrome out of the corners a surrounding overlay occupies.
    *
    * The home dashboard floats cards over the map's top-left and bottom edge, which sat
@@ -104,23 +88,6 @@ const TERRAIN_SOURCE = 'pp-terrain';
  */
 const HILLSHADE_SOURCE = 'pp-hillshade-dem';
 
-/** The spellings one canonical highway ref may take in the basemap's tags. */
-function refVariants(ref: string): string[] {
-  const match = /^(NH|SH)(\d+[A-Z]?)$/.exec(ref.toUpperCase());
-  if (match === null) return [ref.toUpperCase()];
-
-  const [, network, number] = match as unknown as [string, string, string];
-  const padded = number.replace(/^(\d)(?=[A-Z]?$)/, '0$1');
-
-  return [
-    `${network}${number}`,
-    `${network} ${number}`,
-    `${network}-${number}`,
-    `${network}${padded}`,
-    `${network} ${padded}`,
-  ];
-}
-
 function formatExpiry(value: string | null): string {
   if (value === null) return 'no stated expiry';
   // The API sends UTC as 'YYYY-MM-DD HH:mm:ss'; display is IST, converted at the edge only.
@@ -142,9 +109,6 @@ export function TerrainMap({
   navigateOnClick = true,
   showDistricts = true,
   fitToAlerts = false,
-  highlightRoads = false,
-  selectedRoadRef = null,
-  selectedRoadBounds = null,
   stage = false,
   className,
 }: TerrainMapProps) {
@@ -307,68 +271,6 @@ export function TerrainMap({
           'hillshade-highlight-color': '#ffffff',
         },
       });
-
-      if (highlightRoads) {
-        // `transportation_name` is the basemap layer that carries the `ref` tag; the plain
-        // `transportation` layer has road class but no number, so it cannot tell NH from SH.
-        // Matching on the ref prefix is what makes this an actual highway highlight rather
-        // than a "big roads" highlight.
-        const isNetwork = (network: 'NH' | 'SH'): ExpressionSpecification => [
-          '==',
-          ['slice', ['coalesce', ['get', 'ref'], ''], 0, 2],
-          network,
-        ];
-
-        // A dark casing under both networks. Bright yellow on the near-white plains has
-        // almost no edge of its own; this gives it one without dulling the colour.
-        map.addLayer({
-          id: 'pp-road-casing',
-          type: 'line',
-          source: 'openmaptiles',
-          'source-layer': 'transportation_name',
-          filter: [
-            'in',
-            ['slice', ['upcase', ['coalesce', ['get', 'ref'], '']], 0, 2],
-            ['literal', ['NH', 'SH']],
-          ],
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: {
-            'line-color': ROAD_CASING,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 8, 14, 13],
-            'line-opacity': 0.55,
-          },
-        });
-
-        map.addLayer({
-          id: 'pp-road-sh',
-          type: 'line',
-          source: 'openmaptiles',
-          'source-layer': 'transportation_name',
-          filter: isNetwork('SH'),
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: {
-            'line-color': ROAD_COLORS.SH,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 4.5, 14, 8],
-            'line-opacity': 0.9,
-          },
-        });
-
-        // National highways last, so they sit above state highways where the two run
-        // together — the more significant route should not be buried by the lesser one.
-        map.addLayer({
-          id: 'pp-road-nh',
-          type: 'line',
-          source: 'openmaptiles',
-          'source-layer': 'transportation_name',
-          filter: isNetwork('NH'),
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: {
-            'line-color': ROAD_COLORS.NH,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 5.5, 14, 9],
-            'line-opacity': 0.95,
-          },
-        });
-      }
 
       if (districts !== null && showDistricts) {
         map.addSource(DISTRICTS_SOURCE, { type: 'geojson', data: districts, promoteId: 'slug' });
@@ -632,81 +534,6 @@ export function TerrainMap({
       for (const marker of markers) marker.remove();
     };
   }, [districts, ready, showDistricts]);
-
-  /**
-   * Highway selection: dim the network to the chosen route and fly to it.
-   *
-   * Filtering by exact `ref` rather than prefix, so picking SH12 does not also light SH120.
-   * The basemap spells refs the same handful of ways OSM does, so the comparison strips
-   * spaces and hyphens the way the backend's normaliser does.
-   */
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map === null || !ready || !highlightRoads) return;
-
-    const normalise: ExpressionSpecification = ['upcase', ['coalesce', ['get', 'ref'], '']];
-
-    // The casing follows whatever the two coloured layers show, so a selected route keeps
-    // its outline and the rest of the network loses both line and casing together.
-    if (map.getLayer('pp-road-casing') !== undefined) {
-      const networks: ExpressionSpecification = [
-        'in',
-        ['slice', ['upcase', ['coalesce', ['get', 'ref'], '']], 0, 2],
-        ['literal', ['NH', 'SH']],
-      ];
-      map.setFilter(
-        'pp-road-casing',
-        selectedRoadRef === null
-          ? networks
-          : [
-              'all',
-              networks,
-              [
-                'in',
-                ['upcase', ['coalesce', ['get', 'ref'], '']],
-                ['literal', refVariants(selectedRoadRef)],
-              ],
-            ]
-      );
-    }
-
-    for (const [layer, network] of [
-      ['pp-road-nh', 'NH'],
-      ['pp-road-sh', 'SH'],
-    ] as const) {
-      if (map.getLayer(layer) === undefined) continue;
-
-      const belongsToNetwork: ExpressionSpecification = ['==', ['slice', normalise, 0, 2], network];
-
-      if (selectedRoadRef === null) {
-        map.setFilter(layer, belongsToNetwork);
-        map.setPaintProperty(layer, 'line-opacity', network === 'NH' ? 0.95 : 0.9);
-        continue;
-      }
-
-      // The basemap spells refs the way OSM's contributors did, so one highway appears as
-      // "NH34", "NH 34" or "NH-34". Matching an explicit variant list is exact — a prefix
-      // test would light SH120 when SH12 was picked.
-      const variants = refVariants(selectedRoadRef);
-      map.setFilter(layer, ['all', belongsToNetwork, ['in', normalise, ['literal', variants]]]);
-      map.setPaintProperty(layer, 'line-opacity', 1);
-    }
-
-    if (selectedRoadBounds !== null) {
-      map.fitBounds(
-        [
-          [selectedRoadBounds[0], selectedRoadBounds[1]],
-          [selectedRoadBounds[2], selectedRoadBounds[3]],
-        ],
-        // maxZoom 15, and tight padding. The basemap only carries a road's `ref` from a
-        // certain zoom upward, and for state highways that threshold is high — decoding the
-        // vector tiles over SH12 showed NH refs from z8 but no SH ref until much closer. A
-        // short route therefore has to be framed hard before it renders at all; a long one
-        // is still limited by its own extent, so this cap only bites on the short ones.
-        { padding: 40, maxZoom: 15, pitch: terrainOn ? 45 : 0, duration: 1100 }
-      );
-    }
-  }, [ready, highlightRoads, selectedRoadRef, selectedRoadBounds, terrainOn]);
 
   /** Frame the map on the active warnings, for the view whose subject is the warnings. */
   useEffect(() => {

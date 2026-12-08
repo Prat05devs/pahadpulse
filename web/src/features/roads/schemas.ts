@@ -44,6 +44,29 @@ export const RoadNetworkSchema = z.object({
 export type RoadRoute = z.infer<typeof RoadRouteSchema>;
 export type RoadNetwork = z.infer<typeof RoadNetworkSchema>;
 
+const PositionSchema = z.tuple([z.number(), z.number()]);
+
+/** `public/data/uttarakhand-highways.json`, built by `backend/scripts/build-highway-lines.ts`. */
+export const HighwayLinesSchema = z.object({
+  highways: z.object({
+    type: z.literal('FeatureCollection'),
+    features: z.array(
+      z.object({
+        type: z.literal('Feature'),
+        properties: z.object({ ref: z.string(), network: z.enum(['NH', 'SH']) }),
+        geometry: z.object({
+          type: z.literal('MultiLineString'),
+          coordinates: z.array(z.array(PositionSchema)),
+        }),
+      })
+    ),
+  }),
+  /** Uttarakhand's border as one closed ring. */
+  outline: z.array(PositionSchema),
+});
+
+export type HighwayLines = z.infer<typeof HighwayLinesSchema>;
+
 const IsoDateTime = z.string().datetime({ offset: true });
 
 export const RoadClosureStatusSchema = z.enum([
