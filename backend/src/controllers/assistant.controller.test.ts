@@ -188,7 +188,7 @@ describe('answer: composed answers', () => {
       )._unsafeUnwrap();
 
       expect(result.text).toBe(
-        '1 road closure is currently reported to PWD Uttarakhand: New road. PWD also lists 2 earlier reports, from more than a week ago; call 1364 for their current status. For current status call 1364.',
+        '1 road closure is currently reported to PWD Uttarakhand: New road. PWD also lists 2 earlier reports, from more than a week ago. For current status call 1364.',
       );
       expect(result.facts.map((fact) => fact.value)).toEqual(['New road', '2']);
     });

@@ -52,7 +52,7 @@ function closuresSentence(
 }
 
 /**
- * Says neither "closed" nor "open", and points to 1364 for the current status. Neutral by
+ * Says neither "closed" nor "open"; the template then points to 1364. Neutral by
  * decision (9 December 2026): dates and facts only, nothing that reads as a judgement of a
  * department.
  */
@@ -61,12 +61,12 @@ function olderSentence(outdated: number): Localised {
   const count = formatCount(outdated);
   return outdated === 1
     ? {
-        en: ' PWD also lists 1 earlier report, from more than a week ago; call 1364 for its current status.',
-        hi: ' PWD की सूची में एक हफ़्ते से पहले की 1 पिछली सूचना भी है; उसकी ताज़ा स्थिति के लिए 1364 पर कॉल करें।',
+        en: ' PWD also lists 1 earlier report, from more than a week ago.',
+        hi: ' PWD की सूची में एक हफ़्ते से पहले की 1 पिछली सूचना भी है।',
       }
     : {
-        en: ` PWD also lists ${count} earlier reports, from more than a week ago; call 1364 for their current status.`,
-        hi: ` PWD की सूची में एक हफ़्ते से पहले की ${count} पिछली सूचनाएं भी हैं; उनकी ताज़ा स्थिति के लिए 1364 पर कॉल करें।`,
+        en: ` PWD also lists ${count} earlier reports, from more than a week ago.`,
+        hi: ` PWD की सूची में एक हफ़्ते से पहले की ${count} पिछली सूचनाएं भी हैं।`,
       };
 }
 
