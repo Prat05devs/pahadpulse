@@ -245,7 +245,7 @@ const APPLE_TEAM_ID = '9Q56J23Z23';
 
 const withDevelopmentTeam: ConfigPlugin = (config) =>
   withXcodeProject(config, (modConfig) => {
-    const marketingVersion = config.ios?.version ?? config.version;
+    const marketingVersion = config.version;
     const buildNumber = config.ios?.buildNumber;
     if (!marketingVersion || !buildNumber) {
       throw new Error('Both version and ios.buildNumber are required for an iOS release.');
@@ -461,9 +461,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
               owner: 'wtsolutions5s-team',
               name: NAME[VARIANT],
               slug: 'wt-it-solutions',
-              // Android's name. iOS has its own below: Apple closed 1.0.2 to new builds once it went
-              // live on 3 December 2026, while Play still takes the tested 1.0.2 (9).
-              version: '1.0.2',
+              // One name on both stores. Apple closed 1.0.2 to new builds once it went live on
+              // 3 December 2026, so this release is 1.0.3 on iPhone and Android alike.
+              version: '1.0.3',
               orientation: 'default',
               icon: './assets/images/icon.png',
               scheme: 'pahadpulse',
@@ -486,7 +486,6 @@ export default ({ config }: ConfigContext): ExpoConfig =>
                  * these two numbers are the real ones, not a starting point EAS would override.
                  * Increment on every upload: App Store Connect and Play each reject a repeat.
                  */
-                version: '1.0.3',
                 buildNumber: '9',
                 infoPlist: { ITSAppUsesNonExemptEncryption: false },
               },

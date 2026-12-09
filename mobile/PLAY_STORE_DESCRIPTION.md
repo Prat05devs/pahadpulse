@@ -70,7 +70,7 @@ No account, no ads, no location access.
 Privacy policy: https://www.pahadpulse.live/privacy
 Contact: admin@wtsolutions.cc
 
-## Release notes (1.0.2)
+## Release notes (1.0.3)
 
 • New Notifications screen: choose warnings, highway closures, earthquakes and fire detections, for all Uttarakhand or your districts
 • Trip briefing about an hour before you leave
