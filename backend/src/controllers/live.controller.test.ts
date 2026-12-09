@@ -17,9 +17,14 @@ const { getLiveVersion } = await import('./live.controller.js');
 const alert = { id: 1, severity: 'severe', headline: 'Heavy rain', expiresAt: '2026-12-08' };
 const closure = { id: 7, status: 'closed', expectedOpenAt: null };
 
-function shown(alerts: unknown[], closures: unknown[], available = true): void {
+function shown(
+  alerts: unknown[],
+  closures: unknown[],
+  available = true,
+  olderReports: unknown[] = [],
+): void {
   listActive.mockResolvedValue(ok({ data: alerts }));
-  listRoadClosures.mockResolvedValue(ok({ available, closures }));
+  listRoadClosures.mockResolvedValue(ok({ available, closures, olderReports }));
 }
 
 function feed(status: 'ok' | 'late'): void {
@@ -49,12 +54,16 @@ describe('getLiveVersion', () => {
     ['a warning that ended', [], [closure], true],
     ['a reopened road', [alert], [{ ...closure, status: 'open' }], true],
     ['closures that can no longer be trusted', [alert], [closure], false],
-  ])('changes for %s, and drops the answers cached before it', async (_case, a, c, available) => {
-    const before = await version();
-    shown(a, c, available);
-    expect(await version()).not.toBe(before);
-    expect(clearResponseCache).toHaveBeenCalledTimes(1);
-  });
+    ['a closure that became an older report', [alert], [], true, [closure]],
+  ])(
+    'changes for %s, and drops the answers cached before it',
+    async (_case, a, c, available, older = []) => {
+      const before = await version();
+      shown(a, c, available, older);
+      expect(await version()).not.toBe(before);
+      expect(clearResponseCache).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('says when the warnings feed has gone quiet', async () => {
     expect((await getLiveVersion())._unsafeUnwrap().warningsCurrent).toBe(true);

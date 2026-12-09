@@ -47,6 +47,7 @@ export async function getLiveVersion(
     alerts.value.data.map((a) => [a.id, a.severity, a.headline, a.expiresAt]),
     roads.value.available,
     roads.value.closures.map((c) => [c.id, c.status, c.expectedOpenAt]),
+    roads.value.olderReports.map((c) => c.id),
   ];
   const version = createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 16);
 

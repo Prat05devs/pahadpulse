@@ -1,7 +1,7 @@
 import { err, ok, type Result } from 'neverthrow';
 
 import { PWD_ROAD_CLOSURES } from '../config/constants.js';
-import { toRoadClosure, type RoadClosureOut } from '../models/road-closure.model.js';
+import { splitClosures, toRoadClosure, type RoadClosureOut } from '../models/road-closure.model.js';
 import type { RoadRouteOut } from '../models/road.model.js';
 import { AreaRepository } from '../repositories/area.repository.js';
 import { RoadClosureRepository } from '../repositories/road-closure.repository.js';
@@ -63,7 +63,17 @@ export interface RoadClosuresReport {
   unavailableReason: RoadClosuresUnavailableReason | null;
   /** When the last successful check against PWD started. ISO-8601 UTC. */
   checkedAt: string | null;
+  /**
+   * Closed now: began in the last week, or the division's reopening estimate is still ahead
+   * (RD-8). Apps released before 9 December 2026 present this whole list as closed now, so
+   * nothing older may go in it.
+   */
   closures: RoadClosureOut[];
+  /**
+   * Still listed by PWD but not updated by its division: may have reopened, may still be
+   * blocked. Shown apart and never counted as closed now (RD-8).
+   */
+  olderReports: RoadClosureOut[];
   /** Open now after closing or reopening in the last 24 hours. */
   recentlyReopened: RoadClosureOut[];
   source: { department: string; url: string; attribution: string };
@@ -89,6 +99,7 @@ export async function listRoadClosures(
   const base = {
     checkedAt: toIsoUtc(source.value.lastSuccessAt),
     closures: [],
+    olderReports: [],
     recentlyReopened: [],
     source: {
       department: source.value.department.en,
@@ -126,11 +137,16 @@ export async function listRoadClosures(
   });
   if (listed.isErr()) return err(listed.error);
 
+  const { current, outdated } = splitClosures(
+    listed.value.current.map((closure) => toRoadClosure(closure, now)),
+    now,
+  );
   return ok({
     ...base,
     available: true,
     unavailableReason: null,
-    closures: listed.value.current.map((closure) => toRoadClosure(closure, now)),
+    closures: current,
+    olderReports: outdated,
     recentlyReopened: listed.value.recentlyReopened.map((closure) => toRoadClosure(closure, now)),
   });
 }

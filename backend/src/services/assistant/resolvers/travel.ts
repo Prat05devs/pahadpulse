@@ -102,9 +102,10 @@ function roadsResolver(scope: 'state' | 'district'): Resolver {
         ),
       );
     }
-    if (report.value.closures.length === 0) return ok(empty(base));
+    const listed = [...report.value.closures, ...report.value.olderReports];
+    if (listed.length === 0) return ok(empty(base));
 
-    const { current, outdated } = splitClosures(report.value.closures, now);
+    const { current, outdated } = splitClosures(listed, now);
     const source = {
       department: same(report.value.source.department),
       url: report.value.source.url,

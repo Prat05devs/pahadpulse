@@ -71,7 +71,8 @@ const CURRENT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 /**
  * RD-8: current means it began in the last week or its reopening estimate is still ahead. PWD
  * leaves many reports un-updated for months; those may have reopened or may still be blocked,
- * so they are never counted as closed now. The web and mobile `closures.ts` apply the same rule.
+ * so they are never counted as closed now. `listRoadClosures` serves the two parts as separate
+ * lists, and the web and mobile `closures.ts` apply the same rule to their union.
  */
 export function splitClosures(
   closures: readonly RoadClosureOut[],
