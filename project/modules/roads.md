@@ -77,7 +77,7 @@ status feed at all, and claiming `open` for an unmonitored road is the dangerous
 | RD-5 | Every status carries its reporting authority and report time. "Closed" without a timestamp is worthless during an incident. |
 | RD-6 | Closure notes are stored in their source language with `language`, never translated (as ALR-2). |
 | RD-7 | `expected_clear_at` is displayed as an authority's estimate, explicitly attributed, never as a promise. |
-| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Older reports, not updated by PWD", never hidden and never as a clear road. Applied in `closures.ts` on web and mobile, and by `splitClosures` in the API's `road-closure.model.ts` for Ask Pahad Pulse. |
+| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Older reports, not updated by PWD", never hidden and never as a clear road. The API applies it itself: `closures` holds only current ones and `olderReports` the rest, so apps released before 9 December 2026, which present all of `closures` as closed now, stay correct. Web and mobile apply the same rule to the union of both lists in `closures.ts`, as does Ask Pahad Pulse via `splitClosures` in `road-closure.model.ts`. A current closure older than a week is shown as a long closure with the division's date; an older report as "Not confirmed", saying plainly that whether the road is still closed is not known. |
 
 ### Permissions
 
@@ -255,8 +255,8 @@ misinformation, as much as the reverse. So:
 never parsed or stored; the test fixture is redacted.
 
 **API.** `GET /api/roads/closures?district=<slug>` → `{ available, unavailableReason
-('not_permitted' | 'never_checked' | 'stale' | null), checkedAt, closures, recentlyReopened,
-source }`. Cached 2 minutes.
+('not_permitted' | 'never_checked' | 'stale' | null), checkedAt, closures, olderReports,
+recentlyReopened, source }`. `closures` is closed now and `olderReports` the rest (RD-8). Cached 2 minutes.
 
 ## 11. The 3D highway map (web)
 

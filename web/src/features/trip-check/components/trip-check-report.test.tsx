@@ -70,6 +70,7 @@ describe('TripCheckReport', () => {
           unavailableReason: 'not_permitted',
           checkedAt: '2026-09-26T04:29:14.000Z',
           closures: [],
+          olderReports: [],
           recentlyReopened: [],
           source: {
             department: 'Public Works Department, Government of Uttarakhand',

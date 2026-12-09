@@ -81,10 +81,21 @@ export function splitClosures(report: RoadClosuresReport, now: Date = new Date()
   const isCurrent = (closure: RoadClosure) =>
     now.getTime() - new Date(closure.closedAt).getTime() <= CURRENT_FOR_MS ||
     (closure.expectedOpenAt !== null && !closure.estimatePassed);
+  // The rule is applied to both lists together, so the result is the same whichever API
+  // version answered and however long ago the report was fetched.
+  const listed = [...report.closures, ...report.olderReports];
   return {
-    current: report.closures.filter(isCurrent),
-    outdated: report.closures.filter((closure) => !isCurrent(closure)),
+    current: listed.filter(isCurrent),
+    outdated: listed.filter((closure) => !isCurrent(closure)),
   };
+}
+
+/**
+ * A current closure that began more than a week ago. It is current only because the division
+ * still expects to reopen it later, so it is presented as a long closure, not as old data.
+ */
+export function isLongClosure(closure: RoadClosure, now: Date = new Date()): boolean {
+  return now.getTime() - new Date(closure.closedAt).getTime() > CURRENT_FOR_MS;
 }
 
 /** Counts for summary tiles. Only meaningful when the report is available. */

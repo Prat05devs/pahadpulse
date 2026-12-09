@@ -60,6 +60,7 @@ function filterReport(
   return {
     ...report,
     closures: report.closures.filter(keep),
+    olderReports: report.olderReports.filter(keep),
     recentlyReopened: report.recentlyReopened.filter(keep),
   };
 }
@@ -116,7 +117,11 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
   // Districts that appear in the report, so every chip leads somewhere with content.
   const districtOptions = [
     ...new Map(
-      [...(report?.closures ?? []), ...(report?.recentlyReopened ?? [])]
+      [
+        ...(report?.closures ?? []),
+        ...(report?.olderReports ?? []),
+        ...(report?.recentlyReopened ?? []),
+      ]
         .flatMap((closure) => (closure.district === null ? [] : [closure.district]))
         .map((district) => [district.slug, district.name])
     ),

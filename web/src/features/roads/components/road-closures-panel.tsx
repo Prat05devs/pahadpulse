@@ -14,6 +14,7 @@ import {
   STATUS_LABEL,
   durationSince,
   formatIst,
+  isLongClosure,
   roadTypeLabel,
   splitClosures,
   unavailableMessage,
@@ -52,11 +53,15 @@ function ClosureCard({
   closure,
   now,
   showDistrict,
+  outdated = false,
 }: {
   closure: RoadClosure;
   now: Date;
   showDistrict: boolean;
+  /** An older report: whether the road is still closed is not known, and the card says so. */
+  outdated?: boolean;
 }) {
+  const long = !outdated && isLongClosure(closure, now);
   return (
     <li className="flex flex-col rounded-2xl border border-border bg-surface p-4 shadow-card">
       <div className="flex flex-wrap items-center gap-2">
@@ -66,9 +71,9 @@ function ClosureCard({
           {roadTypeLabel(closure.roadType)}
         </span>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold ${STATUS_TONE[closure.status]}`}
+          className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold ${outdated ? STATUS_TONE.unknown : STATUS_TONE[closure.status]}`}
         >
-          {STATUS_LABEL[closure.status]}
+          {outdated ? 'Not confirmed' : STATUS_LABEL[closure.status]}
         </span>
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5" title={closure.roadName}>
@@ -85,14 +90,22 @@ function ClosureCard({
       </p>
       <p className="mt-3 flex items-center gap-1.5 text-xs">
         <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        Closed {formatIst(closure.closedAt)} IST · {durationSince(closure.closedAt, now)} ago
+        {outdated
+          ? `Last report: ${STATUS_LABEL[closure.status]}, ${formatIst(closure.closedAt)} IST · ${durationSince(closure.closedAt, now)} ago`
+          : long
+            ? `Closed since ${formatIst(closure.closedAt)} IST (${durationSince(closure.closedAt, now)})`
+            : `Closed ${formatIst(closure.closedAt)} IST · ${durationSince(closure.closedAt, now)} ago`}
       </p>
-      {closure.expectedOpenAt !== null ? (
-        <p
-          className={`mt-2 rounded-lg px-2.5 py-1.5 text-xs ${closure.estimatePassed ? 'bg-amber-50 text-amber-900' : 'bg-muted text-muted-foreground'}`}
-        >
-          {closure.estimatePassed
-            ? `The division’s estimate (${formatIst(closure.expectedOpenAt)}) has passed without a reopening report.`
+      {outdated ? (
+        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+          {closure.expectedOpenAt !== null
+            ? `Still closed? Not known. The division expected it to open by ${formatIst(closure.expectedOpenAt)}, but has not updated the report since.`
+            : 'Still closed? Not known. The division has not updated this report for over a week.'}
+        </p>
+      ) : closure.expectedOpenAt !== null ? (
+        <p className="mt-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+          {long
+            ? `A long closure. It is still on PWD’s list at the latest check, and the division expects it to open by ${formatIst(closure.expectedOpenAt)} IST.`
             : `Division’s estimate: open by ${formatIst(closure.expectedOpenAt)} IST.`}
         </p>
       ) : null}
@@ -207,7 +220,7 @@ export function RoadClosuresPanel({
         <details className="rounded-2xl border border-border bg-muted/50 text-sm">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
             <History className="size-4 shrink-0" aria-hidden="true" />
-            Older reports, not updated by PWD ({outdated.length})
+            Older reports, status not known ({outdated.length})
           </summary>
           <div className="space-y-3 border-t border-border p-4">
             <p className="text-muted-foreground">
@@ -222,6 +235,7 @@ export function RoadClosuresPanel({
                   closure={closure}
                   now={now}
                   showDistrict={showDistrict}
+                  outdated
                 />
               ))}
             </ul>

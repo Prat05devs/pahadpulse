@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   closureCounts,
   durationSince,
+  isLongClosure,
   roadTypeLabel,
   splitClosures,
   unavailableMessage,
@@ -29,6 +30,7 @@ const report = (overrides: Partial<RoadClosuresReport>): RoadClosuresReport => (
   unavailableReason: null,
   checkedAt: '2026-09-26T04:29:14.000Z',
   closures: [],
+  olderReports: [],
   recentlyReopened: [],
   source: { department: 'PWD', url: 'https://mis.pwduk.in/pwd/roadClosure', attribution: 'PWD' },
   ...overrides,
@@ -86,5 +88,29 @@ describe('road closure presentation', () => {
     expect(current.map((c) => c.id)).toEqual([1, 2]);
     expect(outdated.map((c) => c.id)).toEqual([3, 4]);
     expect(closureCounts(listed, now)).toMatchObject({ closed: 2, highways: 0, outdated: 2 });
+  });
+  it('reads older reports from their own list, as the API has sent them since 9 December 2026', () => {
+    const now = new Date('2026-12-08T12:00:00Z');
+    const old = '2026-10-03T04:38:00.000Z';
+    const { current, outdated } = splitClosures(
+      report({
+        closures: [closure({ id: 1, closedAt: '2026-12-05T04:00:00.000Z' })],
+        olderReports: [closure({ id: 3, closedAt: old, estimatePassed: true })],
+      }),
+      now
+    );
+    expect(current.map((c) => c.id)).toEqual([1]);
+    expect(outdated.map((c) => c.id)).toEqual([3]);
+  });
+
+  it('calls a months-old closure with a reopening date ahead a long closure, not a recent one', () => {
+    const now = new Date('2026-12-09T04:00:00Z');
+    const long = closure({
+      closedAt: '2026-09-07T06:36:00.000Z',
+      expectedOpenAt: '2026-12-31T00:00:00.000Z',
+    });
+    expect(splitClosures(report({ closures: [long] }), now).current).toHaveLength(1);
+    expect(isLongClosure(long, now)).toBe(true);
+    expect(isLongClosure(closure({ closedAt: '2026-12-08T16:30:00.000Z' }), now)).toBe(false);
   });
 });
