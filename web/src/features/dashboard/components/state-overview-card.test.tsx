@@ -71,11 +71,7 @@ describe('StateOverviewCard', () => {
   });
 
   it('renders a dash for a figure with no published source, never a zero', () => {
-    render(
-      <StateOverviewCard
-        data={{ ...overview, forestCoverage: figure(null, null, null) }}
-      />
-    );
+    render(<StateOverviewCard data={{ ...overview, forestCoverage: figure(null, null, null) }} />);
 
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.queryByText('45.44')).not.toBeInTheDocument();

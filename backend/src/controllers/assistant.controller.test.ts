@@ -188,7 +188,7 @@ describe('answer: composed answers', () => {
       )._unsafeUnwrap();
 
       expect(result.text).toBe(
-        '1 road closure is currently reported to PWD Uttarakhand: New road. PWD also lists 2 older reports it has not updated; those roads may have reopened or may still be blocked. For current status call 1364.',
+        '1 road closure is currently reported to PWD Uttarakhand: New road. PWD also lists 2 earlier reports, from more than a week ago; call 1364 for their current status. For current status call 1364.',
       );
       expect(result.facts.map((fact) => fact.value)).toEqual(['New road', '2']);
     });
@@ -219,9 +219,9 @@ describe('answer: composed answers', () => {
 
       expect(en.status).toBe('ok');
       expect(en.text).toContain('No recent road closures are reported to PWD in Almora.');
-      expect(en.text).toContain('1 older report it has not updated');
+      expect(en.text).toContain('1 earlier report, from more than a week ago');
       expect(hi.text).toContain('अल्मोड़ा में PWD को');
-      expect(hi.text).toContain('1 पुरानी सूचना');
+      expect(hi.text).toContain('1 पिछली सूचना');
       expect(hi.text).not.toMatch(/[{}]/);
     });
 
@@ -231,7 +231,7 @@ describe('answer: composed answers', () => {
         await answer({ questionId: 'travel.check', district: 'almora', lang: 'en' }, NOW)
       )._unsafeUnwrap();
       expect(result.text).toContain(
-        'Roads: 1 closure currently reported to PWD, and 1 older report PWD has not updated.',
+        'Roads: 1 closure currently reported to PWD, and 1 earlier report from more than a week ago.',
       );
     });
   });

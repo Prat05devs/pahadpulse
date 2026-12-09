@@ -73,7 +73,7 @@ function ClosureCard({
         <span
           className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold ${outdated ? STATUS_TONE.unknown : STATUS_TONE[closure.status]}`}
         >
-          {outdated ? 'Not confirmed' : STATUS_LABEL[closure.status]}
+          {outdated ? 'Check status' : STATUS_LABEL[closure.status]}
         </span>
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5" title={closure.roadName}>
@@ -91,16 +91,16 @@ function ClosureCard({
       <p className="mt-3 flex items-center gap-1.5 text-xs">
         <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
         {outdated
-          ? `Last report: ${STATUS_LABEL[closure.status]}, ${formatIst(closure.closedAt)} IST · ${durationSince(closure.closedAt, now)} ago`
+          ? `Reported ${STATUS_LABEL[closure.status].toLowerCase()}: ${formatIst(closure.closedAt)} IST · ${durationSince(closure.closedAt, now)} ago`
           : long
             ? `Closed since ${formatIst(closure.closedAt)} IST (${durationSince(closure.closedAt, now)})`
             : `Closed ${formatIst(closure.closedAt)} IST · ${durationSince(closure.closedAt, now)} ago`}
       </p>
       {outdated ? (
-        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+        <p className="mt-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
           {closure.expectedOpenAt !== null
-            ? `Still closed? Not known. The division expected it to open by ${formatIst(closure.expectedOpenAt)}, but has not updated the report since.`
-            : 'Still closed? Not known. The division has not updated this report for over a week.'}
+            ? `Division’s estimate was ${formatIst(closure.expectedOpenAt)} IST. Call ${PWD_HELPLINE} for the current status.`
+            : `Call ${PWD_HELPLINE} for the current status.`}
         </p>
       ) : closure.expectedOpenAt !== null ? (
         <p className="mt-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
@@ -126,7 +126,7 @@ function ClosureCard({
  *
  * The rules it keeps: an unavailable or failed report is never rendered as "no closures"
  * (RD-1); a closure always shows when PWD said it closed and when we last checked; a division's
- * reopening estimate is theirs, flagged once it has passed (RD-7); and roads that reopened in
+ * reopening estimate is shown as theirs, as a plain date (RD-7); and roads that reopened in
  * the last day are listed, so someone who saw a closure earlier sees it clear. Reports PWD has
  * left un-updated sit collapsed under their own heading (RD-8).
  */
@@ -220,13 +220,12 @@ export function RoadClosuresPanel({
         <details className="rounded-2xl border border-border bg-muted/50 text-sm">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
             <History className="size-4 shrink-0" aria-hidden="true" />
-            Older reports, status not known ({outdated.length})
+            Earlier reports ({outdated.length})
           </summary>
           <div className="space-y-3 border-t border-border p-4">
             <p className="text-muted-foreground">
-              PWD still lists these roads as closed or partly open, but the reports are over a week
-              old and have no reopening date ahead. They may have reopened. Call {PWD_HELPLINE} to
-              confirm before you travel.
+              These roads were reported closed or partly open more than a week ago. Call{' '}
+              {PWD_HELPLINE} for their current status before you travel.
             </p>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {outdated.map((closure) => (

@@ -283,7 +283,7 @@ export const en = {
   'today.district.roads': 'Road status',
   'today.district.roadsClosed': 'Roads closed: {count}',
   'today.district.roadsClear': 'No closures reported',
-  'today.district.roadsOutdated': 'Older road reports: {count}',
+  'today.district.roadsOutdated': 'Earlier road reports: {count}',
   'today.district.open': 'Open {name}',
   'today.trust.title': 'Every figure shows its source',
   'today.trust.refresh': 'Refresh',
@@ -661,21 +661,20 @@ export const en = {
   'closures.closedSince': 'Closed since {when} ({duration})',
   'closures.longClosure':
     'A long closure. It is still on PWD’s list at the latest check, and the division expects it to open by {when}.',
-  'closures.notConfirmed': 'Not confirmed',
-  'closures.lastReport': 'Last report: {status}, {when} · {duration} ago',
-  'closures.unknownNow':
-    'Still closed? Not known. The division expected it to open by {when}, but has not updated the report since.',
-  'closures.unknownNow.noEstimate':
-    'Still closed? Not known. The division has not updated this report for over a week.',
+  'closures.checkStatus': 'Check status',
+  'closures.reportedAs': 'Reported {status}: {when} · {duration} ago',
+  'closures.earlierEstimate':
+    'Division’s estimate was {when}. Call {number} for the current status.',
+  'closures.callForStatus': 'Call {number} for the current status.',
   'closures.reportedBy': 'Reported by {division}',
   'closures.pwdDashboard': 'PWD closure dashboard',
   'closures.call': 'Call {number}',
   'closures.none': 'No closures are currently reported to PWD for {scope}.',
   'closures.noneRecent':
-    'No recent closures are reported to PWD for {scope}. See the older reports below.',
-  'closures.outdated': 'Older reports, status not known ({count})',
+    'No recent closures are reported to PWD for {scope}. See the earlier reports below.',
+  'closures.outdated': 'Earlier reports ({count})',
   'closures.outdated.body':
-    'PWD still lists these roads as closed or partly open, but the reports are over a week old and have no reopening date ahead. They may have reopened. Call {number} to confirm before you travel.',
+    'These roads were reported closed or partly open more than a week ago. Call {number} for their current status before you travel.',
   'closures.none.body':
     'Not every road is monitored, and a road can be blocked before it is reported. Call {number} before travelling on remote routes.',
   'closures.seeAll': 'See all {count} closures',

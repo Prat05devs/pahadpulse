@@ -76,7 +76,7 @@ function ClosureRow({
           tone={closure.roadType === 'NH' || closure.roadType === 'SH' ? 'primary' : 'neutral'}
         />
         <Badge
-          label={outdated ? t('closures.notConfirmed') : t(STATUS_LABEL[closure.status])}
+          label={outdated ? t('closures.checkStatus') : t(STATUS_LABEL[closure.status])}
           tone={outdated ? 'neutral' : STATUS_TONE[closure.status]}
         />
       </HStack>
@@ -99,7 +99,7 @@ function ClosureRow({
         <Icon name="time-outline" size={14} tone="textMuted" />
         <Text variant="caption">
           {outdated
-            ? t('closures.lastReport', {
+            ? t('closures.reportedAs', {
                 status: t(STATUS_LABEL[closure.status]),
                 when,
                 duration,
@@ -108,11 +108,14 @@ function ClosureRow({
         </Text>
       </HStack>
       {outdated ? (
-        <Card tone="warning" elevation="none" padding="sm">
+        <Card tone="muted" elevation="none" padding="sm">
           <Text variant="caption">
             {closure.expectedOpenAt !== null
-              ? t('closures.unknownNow', { when: formatIst(closure.expectedOpenAt) })
-              : t('closures.unknownNow.noEstimate')}
+              ? t('closures.earlierEstimate', {
+                  when: formatIst(closure.expectedOpenAt),
+                  number: PWD_HELPLINE,
+                })
+              : t('closures.callForStatus', { number: PWD_HELPLINE })}
           </Text>
         </Card>
       ) : closure.expectedOpenAt !== null ? (
@@ -138,7 +141,7 @@ function ClosureRow({
  *
  * The rules it keeps, same as the web panel: an unavailable or failed report is never rendered
  * as "no closures"; a closure always shows when PWD said it closed; a division's reopening
- * estimate is theirs, flagged once it has passed; and roads that reopened in the last day are
+ * estimate is shown as theirs, as a plain date; and roads that reopened in the last day are
  * listed, so someone who saw a closure earlier sees it clear. Reports PWD has left un-updated
  * sit collapsed under their own heading (RD-8).
  */

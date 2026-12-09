@@ -51,18 +51,22 @@ function closuresSentence(
   };
 }
 
-/** Says neither "closed" nor "open": PWD has not updated these, so nobody here knows. */
+/**
+ * Says neither "closed" nor "open", and points to 1364 for the current status. Neutral by
+ * decision (9 December 2026): dates and facts only, nothing that reads as a judgement of a
+ * department.
+ */
 function olderSentence(outdated: number): Localised {
   if (outdated === 0) return same('');
   const count = formatCount(outdated);
   return outdated === 1
     ? {
-        en: ' PWD also lists 1 older report it has not updated; that road may have reopened or may still be blocked.',
-        hi: ' PWD की सूची में 1 पुरानी सूचना भी है जो अपडेट नहीं हुई; वह सड़क खुल चुकी हो सकती है या अब भी बंद हो सकती है।',
+        en: ' PWD also lists 1 earlier report, from more than a week ago; call 1364 for its current status.',
+        hi: ' PWD की सूची में एक हफ़्ते से पहले की 1 पिछली सूचना भी है; उसकी ताज़ा स्थिति के लिए 1364 पर कॉल करें।',
       }
     : {
-        en: ` PWD also lists ${count} older reports it has not updated; those roads may have reopened or may still be blocked.`,
-        hi: ` PWD की सूची में ${count} पुरानी सूचनाएं भी हैं जो अपडेट नहीं हुईं; वे सड़कें खुल चुकी हो सकती हैं या अब भी बंद हो सकती हैं।`,
+        en: ` PWD also lists ${count} earlier reports, from more than a week ago; call 1364 for their current status.`,
+        hi: ` PWD की सूची में एक हफ़्ते से पहले की ${count} पिछली सूचनाएं भी हैं; उनकी ताज़ा स्थिति के लिए 1364 पर कॉल करें।`,
       };
 }
 
@@ -78,8 +82,8 @@ function roadsSignal(current: number, outdated: number): Localised {
   if (outdated === 0) return now;
   const count = formatCount(outdated);
   return {
-    en: `${now.en}, and ${count} older ${outdated === 1 ? 'report' : 'reports'} PWD has not updated`,
-    hi: `${now.hi}, और ${count} पुरानी ${outdated === 1 ? 'सूचना' : 'सूचनाएं'} जो PWD ने अपडेट नहीं कीं`,
+    en: `${now.en}, and ${count} earlier ${outdated === 1 ? 'report' : 'reports'} from more than a week ago`,
+    hi: `${now.hi}, और एक हफ़्ते से पहले की ${count} पिछली ${outdated === 1 ? 'सूचना' : 'सूचनाएं'}`,
   };
 }
 
@@ -119,8 +123,8 @@ function roadsResolver(scope: 'state' | 'district'): Resolver {
     if (outdated.length > 0) {
       facts.push({
         label: {
-          en: 'Older reports, not updated by PWD',
-          hi: 'पुरानी सूचनाएं, PWD ने अपडेट नहीं कीं',
+          en: 'Earlier reports',
+          hi: 'पिछली सूचनाएं',
         },
         value: formatCount(outdated.length),
         vintage: report.value.checkedAt,

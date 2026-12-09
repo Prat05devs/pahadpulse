@@ -217,7 +217,7 @@ export default async function RoadsPage({ searchParams }: RoadsPageProps) {
                 <p className="col-span-2 text-xs text-muted-foreground lg:col-span-4">
                   As reported to PWD Uttarakhand, checked {formatIst(report.checkedAt)} IST.
                   {counts.outdated > 0
-                    ? ` Not counted: ${counts.outdated} older ${counts.outdated === 1 ? 'report' : 'reports'} PWD has not updated, listed separately below.`
+                    ? ` Not counted: ${counts.outdated} earlier ${counts.outdated === 1 ? 'report' : 'reports'} from more than a week ago, listed separately below.`
                     : ''}
                 </p>
               ) : null}

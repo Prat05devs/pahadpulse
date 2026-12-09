@@ -8,17 +8,8 @@ import { fetchPilgrimArrivals } from '@/features/tourism/services';
 import { fetchBusinessSchemes } from '@/features/business/services';
 import { fetchRoadClosures } from '@/features/roads/services';
 import { closureCounts } from '@/features/roads/closures';
-import type {
-  DistrictSummary,
-  LiveCounters,
-  StateFigure,
-  StateOverview,
-} from '../types';
-import {
-  AlertSummarySchema,
-  DistrictSummarySchema,
-  PopulationRankingSchema,
-} from '../schemas';
+import type { DistrictSummary, LiveCounters, StateFigure, StateOverview } from '../types';
+import { AlertSummarySchema, DistrictSummarySchema, PopulationRankingSchema } from '../schemas';
 
 export async function fetchLiveCounters(): Promise<LiveCounters> {
   const [alerts, tourism, network, budget, indicators, schemes, roads] = await Promise.all([

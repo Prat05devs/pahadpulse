@@ -83,7 +83,7 @@ export const RoadClosuresReportSchema = z.object({
   checkedAt: IsoDateTime.nullable(),
   /** Closed now. An API from before 9 December 2026 also put older reports here. */
   closures: z.array(RoadClosureSchema),
-  /** Still listed by PWD but not updated by its division (RD-8). Absent from older APIs. */
+  /** Still listed by PWD, reported more than a week ago (RD-8). Absent from older APIs. */
   olderReports: z.array(RoadClosureSchema).default([]),
   recentlyReopened: z.array(RoadClosureSchema),
   source: z.object({ department: z.string(), url: z.string(), attribution: z.string() }),

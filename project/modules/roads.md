@@ -77,7 +77,7 @@ status feed at all, and claiming `open` for an unmonitored road is the dangerous
 | RD-5 | Every status carries its reporting authority and report time. "Closed" without a timestamp is worthless during an incident. |
 | RD-6 | Closure notes are stored in their source language with `language`, never translated (as ALR-2). |
 | RD-7 | `expected_clear_at` is displayed as an authority's estimate, explicitly attributed, never as a promise. |
-| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Older reports, not updated by PWD", never hidden and never as a clear road. The API applies it itself: `closures` holds only current ones and `olderReports` the rest, so apps released before 9 December 2026, which present all of `closures` as closed now, stay correct. Web and mobile apply the same rule to the union of both lists in `closures.ts`, as does Ask Pahad Pulse via `splitClosures` in `road-closure.model.ts`. A current closure older than a week is shown as a long closure with the division's date; an older report as "Not confirmed", saying plainly that whether the road is still closed is not known. |
+| RD-8 | A closure is presented and counted as current only if it began in the last 7 days or its reopening estimate is still ahead. PWD often leaves reports un-updated for months; the rest are shown separately as "Earlier reports", never hidden and never as a clear road. The API applies it itself: `closures` holds only current ones and `olderReports` the rest, so apps released before 9 December 2026, which present all of `closures` as closed now, stay correct. Web and mobile apply the same rule to the union of both lists in `closures.ts`, as does Ask Pahad Pulse via `splitClosures` in `road-closure.model.ts`. A current closure older than a week is shown as a long closure with the division's date; an earlier report with a neutral "Check status", its reported date, the division's estimate as a plain date, and 1364 for the current status. Wording about departments stays neutral and factual: never "has passed without", "not updated" or anything that reads as a judgement of a department (decided 9 December 2026). |
 
 ### Permissions
 
@@ -247,7 +247,7 @@ misinformation, as much as the reverse. So:
 - Roads that **reopened in the last 24 hours** are listed as reopened, with the time Pahad Pulse
   first saw the change (PWD publishes no reopening time), so someone who saw the closure earlier
   sees it clear.
-- The division's expected reopening is shown as their estimate (RD-7), flagged when it has passed.
+- The division's expected reopening is shown as their estimate (RD-7), as a plain date.
 - Every surface states that statuses are as reported to PWD and a road can reopen before the
   report is updated.
 

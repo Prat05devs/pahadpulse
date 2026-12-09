@@ -37,7 +37,7 @@ export const LiveCountersSchema = z.object({
     closed: z.number(),
     highways: z.number(),
     reopened: z.number(),
-    /** Old reports PWD has not updated; never part of `closed`. */
+    /** Earlier reports, over a week old; never part of `closed`. */
     outdated: z.number(),
     checkedAt: z.string().nullable(),
   }),
