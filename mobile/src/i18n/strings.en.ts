@@ -658,15 +658,22 @@ export const en = {
   'closures.blockedAt': 'Blocked at km {km}',
   'closures.closedFor': 'Closed {when} · {duration} ago',
   'closures.estimate': 'Division’s estimate: open by {when}.',
-  'closures.estimatePassed':
-    'The division’s estimate ({when}) has passed without a reopening report.',
+  'closures.closedSince': 'Closed since {when} ({duration})',
+  'closures.longClosure':
+    'A long closure. It is still on PWD’s list at the latest check, and the division expects it to open by {when}.',
+  'closures.notConfirmed': 'Not confirmed',
+  'closures.lastReport': 'Last report: {status}, {when} · {duration} ago',
+  'closures.unknownNow':
+    'Still closed? Not known. The division expected it to open by {when}, but has not updated the report since.',
+  'closures.unknownNow.noEstimate':
+    'Still closed? Not known. The division has not updated this report for over a week.',
   'closures.reportedBy': 'Reported by {division}',
   'closures.pwdDashboard': 'PWD closure dashboard',
   'closures.call': 'Call {number}',
   'closures.none': 'No closures are currently reported to PWD for {scope}.',
   'closures.noneRecent':
     'No recent closures are reported to PWD for {scope}. See the older reports below.',
-  'closures.outdated': 'Older reports, not updated by PWD ({count})',
+  'closures.outdated': 'Older reports, status not known ({count})',
   'closures.outdated.body':
     'PWD still lists these roads as closed or partly open, but the reports are over a week old and have no reopening date ahead. They may have reopened. Call {number} to confirm before you travel.',
   'closures.none.body':

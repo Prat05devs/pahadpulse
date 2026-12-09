@@ -35,8 +35,7 @@ const BUNDLE_SUFFIX: Record<Variant, string> = {
 const BASE_BUNDLE_ID = 'in.pahadpulse.app';
 
 /** Public EAS project identity used for push tokens and credential lookup. */
-const EAS_PROJECT_ID =
-  process.env.EAS_PROJECT_ID ?? 'cc9b84ca-11ae-4c2d-89f3-2b00d7d7b257';
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? 'cc9b84ca-11ae-4c2d-89f3-2b00d7d7b257';
 
 /** Accessible interface blue derived from the logo. Keep in step with `src/theme/tokens.ts`. */
 const BRAND_BLUE = '#0045A6';
@@ -246,7 +245,7 @@ const APPLE_TEAM_ID = '9Q56J23Z23';
 
 const withDevelopmentTeam: ConfigPlugin = (config) =>
   withXcodeProject(config, (modConfig) => {
-    const marketingVersion = config.version;
+    const marketingVersion = config.ios?.version ?? config.version;
     const buildNumber = config.ios?.buildNumber;
     if (!marketingVersion || !buildNumber) {
       throw new Error('Both version and ios.buildNumber are required for an iOS release.');
@@ -462,6 +461,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
               owner: 'wtsolutions5s-team',
               name: NAME[VARIANT],
               slug: 'wt-it-solutions',
+              // Android's name. iOS has its own below: Apple closed 1.0.2 to new builds once it went
+              // live on 3 December 2026, while Play still takes the tested 1.0.2 (9).
               version: '1.0.2',
               orientation: 'default',
               icon: './assets/images/icon.png',
@@ -485,7 +486,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
                  * these two numbers are the real ones, not a starting point EAS would override.
                  * Increment on every upload: App Store Connect and Play each reject a repeat.
                  */
-                buildNumber: '8',
+                version: '1.0.3',
+                buildNumber: '9',
                 infoPlist: { ITSAppUsesNonExemptEncryption: false },
               },
               android: {

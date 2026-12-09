@@ -21,6 +21,7 @@ import {
   PWD_HELPLINE,
   STATUS_LABEL,
   durationSince,
+  isLongClosure,
   roadTypeLabel,
   splitClosures,
   unavailableMessage,
@@ -55,12 +56,18 @@ function ClosureRow({
   closure,
   now,
   showDistrict,
+  outdated = false,
 }: {
   closure: RoadClosure;
   now: Date;
   showDistrict: boolean;
+  /** An older report: whether the road is still closed is not known, and the row says so. */
+  outdated?: boolean;
 }) {
   const t = useT();
+  const long = !outdated && isLongClosure(closure, now);
+  const when = formatIst(closure.closedAt);
+  const duration = durationSince(closure.closedAt, now);
   return (
     <VStack gap="xs">
       <HStack gap="xs" wrap>
@@ -68,7 +75,10 @@ function ClosureRow({
           label={roadTypeLabel(closure.roadType, t)}
           tone={closure.roadType === 'NH' || closure.roadType === 'SH' ? 'primary' : 'neutral'}
         />
-        <Badge label={t(STATUS_LABEL[closure.status])} tone={STATUS_TONE[closure.status]} />
+        <Badge
+          label={outdated ? t('closures.notConfirmed') : t(STATUS_LABEL[closure.status])}
+          tone={outdated ? 'neutral' : STATUS_TONE[closure.status]}
+        />
       </HStack>
       <Text variant="bodyStrong" numberOfLines={2}>
         {closure.roadName}
@@ -88,18 +98,29 @@ function ClosureRow({
       <HStack gap="xs" align="center">
         <Icon name="time-outline" size={14} tone="textMuted" />
         <Text variant="caption">
-          {t('closures.closedFor', {
-            when: formatIst(closure.closedAt),
-            duration: durationSince(closure.closedAt, now),
-          })}
+          {outdated
+            ? t('closures.lastReport', {
+                status: t(STATUS_LABEL[closure.status]),
+                when,
+                duration,
+              })
+            : t(long ? 'closures.closedSince' : 'closures.closedFor', { when, duration })}
         </Text>
       </HStack>
-      {closure.expectedOpenAt !== null ? (
-        <Card tone={closure.estimatePassed ? 'warning' : 'muted'} elevation="none" padding="sm">
+      {outdated ? (
+        <Card tone="warning" elevation="none" padding="sm">
           <Text variant="caption">
-            {closure.estimatePassed
-              ? t('closures.estimatePassed', { when: formatIst(closure.expectedOpenAt) })
-              : t('closures.estimate', { when: formatIst(closure.expectedOpenAt) })}
+            {closure.expectedOpenAt !== null
+              ? t('closures.unknownNow', { when: formatIst(closure.expectedOpenAt) })
+              : t('closures.unknownNow.noEstimate')}
+          </Text>
+        </Card>
+      ) : closure.expectedOpenAt !== null ? (
+        <Card tone="muted" elevation="none" padding="sm">
+          <Text variant="caption">
+            {t(long ? 'closures.longClosure' : 'closures.estimate', {
+              when: formatIst(closure.expectedOpenAt),
+            })}
           </Text>
         </Card>
       ) : null}
@@ -232,7 +253,12 @@ export function RoadClosuresPanel({
               {outdated.map((closure) => (
                 <VStack key={closure.id} gap="md">
                   <Divider />
-                  <ClosureRow closure={closure} now={now} showDistrict={showDistrict} />
+                  <ClosureRow
+                    closure={closure}
+                    now={now}
+                    showDistrict={showDistrict}
+                    outdated
+                  />
                 </VStack>
               ))}
             </VStack>

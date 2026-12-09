@@ -54,7 +54,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
          * would otherwise be replayed into a parser that now rejects it, and the reader sees
          * errors on a screen that worked yesterday until they clear app data.
          */
-        buster: 'v1',
+        buster: 'v2', // v2: road closures gained `olderReports` (9 December 2026)
         dehydrateOptions: {
           /**
            * Only successful queries are worth persisting. Writing errors to disk means an

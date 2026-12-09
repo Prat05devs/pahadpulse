@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { Stack, router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { Card, Divider, HStack, Pressable, Text, VStack } from '@/components/atoms';
 import { Chip, ListRow, SectionHeader } from '@/components/molecules';
@@ -42,7 +42,11 @@ export function SettingsScreen() {
 
   const notifications = useAlertNotifications();
 
-  const version = Constants.expoConfig?.version ?? '0.1.0';
+  // iOS can carry its own store version (`ios.version` in app.config.ts).
+  const version =
+    (Platform.OS === 'ios' ? Constants.expoConfig?.ios?.version : undefined) ??
+    Constants.expoConfig?.version ??
+    '0.1.0';
 
   /**
    * Dismiss to the tab bar rather than calling `router.back()` unconditionally.

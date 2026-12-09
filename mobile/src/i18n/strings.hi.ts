@@ -656,14 +656,22 @@ export const hi: Record<keyof typeof en, string> = {
   'closures.blockedAt': 'किमी {km} पर बंद',
   'closures.closedFor': '{when} से बंद · {duration} से',
   'closures.estimate': 'खंड का अनुमान: {when} तक खुलेगी।',
-  'closures.estimatePassed': 'खंड का अनुमान ({when}) बीत चुका है, पर खुलने की सूचना नहीं आई।',
+  'closures.closedSince': '{when} से बंद ({duration})',
+  'closures.longClosure':
+    'लंबी बंदी। ताज़ा जांच में यह सड़क अब भी PWD की सूची में है, और खंड के अनुमान से यह {when} तक खुलेगी।',
+  'closures.notConfirmed': 'पुष्टि नहीं',
+  'closures.lastReport': 'आख़िरी सूचना: {status}, {when} · {duration} पहले',
+  'closures.unknownNow':
+    'क्या अब भी बंद है? पता नहीं। खंड ने इसके {when} तक खुलने का अनुमान दिया था, पर उसके बाद सूचना अपडेट नहीं की।',
+  'closures.unknownNow.noEstimate':
+    'क्या अब भी बंद है? पता नहीं। खंड ने एक हफ़्ते से ज़्यादा समय से यह सूचना अपडेट नहीं की।',
   'closures.reportedBy': 'सूचना: {division}',
   'closures.pwdDashboard': 'PWD सड़क बंदी डैशबोर्ड',
   'closures.call': '{number} पर कॉल करें',
   'closures.none': '{scope} के लिए PWD को अभी कोई सड़क बंदी दर्ज नहीं है।',
   'closures.noneRecent':
     '{scope} के लिए PWD को हाल में कोई सड़क बंदी दर्ज नहीं हुई है। नीचे पुरानी सूचनाएं देखें।',
-  'closures.outdated': 'पुरानी सूचनाएं, PWD ने अपडेट नहीं कीं ({count})',
+  'closures.outdated': 'पुरानी सूचनाएं, स्थिति पता नहीं ({count})',
   'closures.outdated.body':
     'PWD की सूची में ये सड़कें अब भी बंद या आंशिक रूप से खुली हैं, पर ये सूचनाएं एक हफ़्ते से ज़्यादा पुरानी हैं और इनमें खुलने की कोई आगामी तारीख नहीं है। हो सकता है ये सड़कें खुल चुकी हों। यात्रा से पहले {number} पर कॉल करके पुष्टि करें।',
   'closures.none.body':

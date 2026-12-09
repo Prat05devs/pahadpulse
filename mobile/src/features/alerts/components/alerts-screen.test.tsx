@@ -43,6 +43,7 @@ const report: RoadClosuresReport = {
       statusSeenAt: '2026-11-09T10:39:13.000Z',
     },
   ],
+  olderReports: [],
   recentlyReopened: [],
   source: {
     department: 'Public Works Department',
