@@ -34,6 +34,13 @@ const BUNDLE_SUFFIX: Record<Variant, string> = {
 
 const BASE_BUNDLE_ID = 'in.pahadpulse.app';
 
+/**
+ * Android's application id, separate from the iOS bundle id above. Play started a new app under
+ * this name with 1.0.3 (9) on 10 December 2026; Android builds up to then used
+ * `in.pahadpulse.app`. Firebase's file must list this package, or the Gradle build stops.
+ */
+const ANDROID_PACKAGE = 'com.pahadpulse.ck';
+
 /** Public EAS project identity used for push tokens and credential lookup. */
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? 'cc9b84ca-11ae-4c2d-89f3-2b00d7d7b257';
 
@@ -490,7 +497,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
                 infoPlist: { ITSAppUsesNonExemptEncryption: false },
               },
               android: {
-                package: `${BASE_BUNDLE_ID}${BUNDLE_SUFFIX[VARIANT]}`,
+                package: `${ANDROID_PACKAGE}${BUNDLE_SUFFIX[VARIANT]}`,
                 /**
                  * Raise this by one for EVERY .aab uploaded to Play, including one that is only ever
                  * used for internal testing. Play rejects a reused versionCode outright - AgniVision

@@ -12,7 +12,8 @@ would then need an app update before it got notifications again.
 
 1. <https://console.firebase.google.com> → **Create a project** → name it `Pahad Pulse`. Turn
    **Google Analytics off**: the privacy policy says the app has no analytics.
-2. **Add app → Android**. Package name: `in.pahadpulse.app`. Leave the SHA-1 empty.
+2. **Add app → Android**. Package name: `com.pahadpulse.ck`. Leave the SHA-1 empty. (Builds up
+   to 10 December 2026 used `in.pahadpulse.app`; keep that app in the project too.)
 3. Download `google-services.json` and put it at `mobile/google-services.json`. It holds public
    identifiers, not a secret. Skip the remaining steps Firebase shows.
 4. **Project settings → Service accounts → Generate new private key.** This file **is a secret**:
@@ -21,7 +22,7 @@ would then need an app update before it got notifications again.
 ## 2. Expo
 
 1. <https://expo.dev> → `wtsolutions5s-team` → `wt-it-solutions` → **Credentials → Android →
-   `in.pahadpulse.app`**.
+   `com.pahadpulse.ck`**.
 2. **FCM V1 service account key → Add** → upload the private key from step 4 above.
 3. Delete the downloaded key, or keep it in the company's password manager.
 

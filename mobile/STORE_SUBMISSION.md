@@ -147,7 +147,7 @@ Hindi (Play allows per-language notes; add if you publish a Hindi listing):
 | Android App Bundle (.aab) | ✅ EAS `production` profile |
 | Signed with the registered upload key | ✅ verified: SHA-256 `62:6B:34:7E:…:80:11` (`pahadpulse-upload.jks`) |
 | `versionCode` higher than every uploaded build | ✅ 8 (skip the unused 7) |
-| Package | ✅ `in.pahadpulse.app` |
+| Package | ✅ `com.pahadpulse.ck` from 1.0.3 (9), a new Play app; earlier builds were `in.pahadpulse.app` |
 | No unneeded sensitive permissions | ✅ location, "display over other apps" and storage are blocked in `app.config.ts` |
 
 **Permissions the app requests** — check the list in Play Console → **App bundle explorer** after

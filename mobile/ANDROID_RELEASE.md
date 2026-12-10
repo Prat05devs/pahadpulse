@@ -98,7 +98,7 @@ cd mobile
 # 2. Regenerate the native project. --clean guarantees the signing plugin has run
 #    against a fresh template rather than a half-migrated one.
 #    APP_VARIANT is REQUIRED: without it app.config.ts builds the development variant
-#    (in.pahadpulse.app.dev). 1.0.0 (2) was built that way and Play cannot accept it.
+#    (a `.dev` package). 1.0.0 (2) was built that way and Play cannot accept it.
 #    The URLs are set in the shell because Gradle's JS bundling otherwise reads the local
 #    .env - which put ONLY http://localhost:3000/api into 1.0.0 (2).
 export APP_VARIANT=production
@@ -108,7 +108,8 @@ npx expo prebuild -p android --clean
 
 #    Verify the plugin applied and the package is the store one, every time:
 grep -n "signingConfigs.release\|applicationId" android/app/build.gradle
-#    -> applicationId 'in.pahadpulse.app' (no .dev / .preview suffix)
+#    -> applicationId 'com.pahadpulse.ck' (no .dev / .preview suffix). Builds up to
+#       10 December 2026 used in.pahadpulse.app; Play has them as a separate app.
 
 # 3. The store bundle (same shell, so the exports above still apply)
 cd android && ./gradlew bundleRelease
